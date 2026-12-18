@@ -1,4 +1,4 @@
-# Geminiの最新情報とGoogle Workspace（2026年9月）｜仕事で使えるAI機能とプランの選び方
+# Geminiの最新情報とGoogle Workspace（2026年12月更新）｜仕事で使えるAI機能とプランの選び方
 
 ![Geminiの最新情報とGoogle Workspaceを解説する記事のアイキャッチ](../../images/blog/gemini-workspace-2026-09/gemini-workspace-2026-09-00.png)
 
@@ -13,6 +13,12 @@
 Googleの生成AI「Gemini（ジェミニ）」は、7月から9月にかけて毎月のように新しいモデルが出ました。10月以降は、新しい「Gemini 4」シリーズに移っています。会社で使っているGoogle Workspace（Gmail、ドキュメント、スプレッドシート、Meetなど）でも、Geminiを使った機能が増え続けています。
 
 この記事では、Geminiの最新モデル、Workspaceで仕事に使える機能、9月以降の主な新機能、プランと料金の選び方を整理します。情報は2026年9月24日時点で、モデルとプラン、10〜12月の変更は2026年12月18日時点の内容に更新しています。機能は順番に提供されるため、使う前に公式の情報も確認してください。
+
+**2026年12月18日の更新**：9月以降の変更を反映しました。主な変更は3つです。
+
+- **最新モデルがGemini 4シリーズに**（Carbon 11月10日、Hydrogen 11月12日、Neon 11月18日）。10月に出たGemini 4 Argonは12月15日に非推奨になりました
+- **Businessプランで「Gemini for business」が順に使えるように**（12月16日から）
+- **Vidsの動画生成の上限を訂正**：本数ではなく秒数で、Business Standard以上は月500秒です
 
 ※本記事はAI（Claude）の支援を受けて作成し、内容は編集部がGoogleの公式情報と照らし合わせて確認しています。
 
@@ -136,7 +142,7 @@ Workspaceでは、いつものアプリの中からGeminiを呼び出せます�
 ## 関連記事
 
 - [今週のAIニュース10本（2026年10月5日〜11日）｜GPT-6が無料版に、Claude Haiku 5.5ほか](./ai-news-2026-10-11.html)
-- [Cursorの最新情報（2026年9月）｜SpaceX傘下での変化と料金、非エンジニアが使うときの注意点](./cursor-2026-09.html)
-- [Claude Codeの最新アップデート（2026年9月）｜Opus 5.5と非エンジニアにも使える新機能](./claude-code-2026-09.html)
+- [Cursorの最新情報（2026年12月更新）｜SpaceX傘下での変化と料金、非エンジニアが使うときの注意点](./cursor-2026-09.html)
+- [Claude Codeの最新アップデート（2026年12月更新）｜Opus 5.5と非エンジニアにも使える新機能](./claude-code-2026-09.html)
 - [GPT-6のAstra・Sol・Lunaの違いは？料金と使い分けを比較](./gpt-6-astra-sol-luna.html)
 - [現場DX・AI活用の記事（準備中）](../../insights/)

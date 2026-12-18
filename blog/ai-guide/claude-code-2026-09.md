@@ -1,4 +1,4 @@
-# Claude Codeの最新アップデート（2026年9月）｜Opus 5.5と非エンジニアにも使える新機能
+# Claude Codeの最新アップデート（2026年12月更新）｜Opus 5.5と非エンジニアにも使える新機能
 
 ![Claude Codeの2026年9月の最新アップデートを解説する記事のアイキャッチ](../../images/blog/claude-code-2026-09/claude-code-2026-09-00.png)
 
@@ -191,9 +191,9 @@ claude.aiで有効にしている「スキル」（作業の手順をまとめ�
 ## 関連記事
 
 - [今週のAIニュース10本（2026年10月5日〜11日）｜GPT-6が無料版に、Claude Haiku 5.5ほか](./ai-news-2026-10-11.html)
-- [Superwhisperとは？使い方と料金、買い切りで使えるAI音声入力ツール（2026年9月）](./superwhisper-2026-09.html)
-- [Cursorの最新情報（2026年9月）｜SpaceX傘下での変化と料金、非エンジニアが使うときの注意点](./cursor-2026-09.html)
-- [Geminiの最新情報とGoogle Workspace（2026年9月）｜仕事で使えるAI機能とプランの選び方](./gemini-workspace-2026-09.html)
+- [Superwhisperとは？使い方と料金、買い切りで使えるAI音声入力ツール（2026年12月更新）](./superwhisper-2026-09.html)
+- [Cursorの最新情報（2026年12月更新）｜SpaceX傘下での変化と料金、非エンジニアが使うときの注意点](./cursor-2026-09.html)
+- [Geminiの最新情報とGoogle Workspace（2026年12月更新）｜仕事で使えるAI機能とプランの選び方](./gemini-workspace-2026-09.html)
 - [GPT-6のAstra・Sol・Lunaの違いは？料金と使い分けを比較](./gpt-6-astra-sol-luna.html)
 - [Referoとは？特徴・料金とMCP連携でAIっぽさを減らす方法](./refero-mcp.html)
 - [現場DX・AI活用の記事（準備中）](../../insights/)

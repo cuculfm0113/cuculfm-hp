@@ -68,7 +68,7 @@ const CARDS = [
     name: '三つの星', flavor: '「Astra、Sol、Luna。\n仕事の重さで星を選ぶ。」',
     template: 'photoPlain', photo: '/images/blog/gpt-6-astra-sol-luna/card-art.png', crop: { cx: .5, cy: .5, zoom: 1 } },
   { slug: 'claude-code-2026-09', cat: 'ai-guide', num: 16, seed: 0x60A3,
-    name: '九月の更新', flavor: '「見て選び、任せて、確かめる。\n道具は人の手を離れない。」',
+    name: '確かめる手', flavor: '「見て選び、任せて、確かめる。\n道具は人の手を離れない。」',
     template: 'photoPlain', photo: '/images/blog/claude-code-2026-09/card-art.png', crop: { cx: .5, cy: .5, zoom: 1 } },
   { slug: 'gemini-workspace-2026-09', cat: 'ai-guide', num: 17, seed: 0x61A4,
     name: '双子の書記', flavor: '「いつもの道具に、\nもう一人の書き手が座る。」',

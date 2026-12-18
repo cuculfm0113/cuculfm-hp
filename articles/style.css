@@ -948,3 +948,20 @@ body {
         padding: 10px 2px 0;
     }
 }
+
+/* 更新した記事のラベル (2026-12-18)。カード画像の右上に重ねる */
+.article-image .article-updated {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    padding: 5px 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: #0B0D12;
+    background: #FFD60A;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
