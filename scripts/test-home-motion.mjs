@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Node-only motion contracts. No browser, network, screenshots or file writes. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -32,7 +32,8 @@ function constant(source, name) {
 }
 function classes(...initial) {
   const values = new Set(initial);
-  return { add: value => values.add(value), remove: value => values.delete(value), contains: value => values.has(value) };
+  return { add: value => values.add(value), remove: value => values.delete(value), contains: value => values.has(value),
+    toggle: (value, on) => (on ? values.add(value) : values.delete(value)) };
 }
 
 test('Scene design and camera keyframes match the committed baseline exactly', () => {
@@ -194,12 +195,19 @@ test('Internal scroll restoration is immediate; intentional anchor clicks keep s
   assert.match(home, /scrollIntoView\(\{ behavior: RMQ\.matches \? 'auto' : 'smooth'/);
 });
 
+/* The <li> order is the single source for the number, order and captions of the job scenes. */
+const jobMarkup = between(html, '<ol id="seq-jobs">', '</ol>');
+const jobNames = [...jobMarkup.matchAll(/data-job="([a-z]+)"/g)].map(match => match[1]);
+// Pinned distance in % of the viewport: intro 60 + 52 per job + closing 32.
+const PIN = 60 + 52 * jobNames.length + 32;
+
 function sequenceHarness() {
   const events = new Map();
   const calls = [];
   const elements = {
-    '#seq': { getBoundingClientRect: () => ({ top: 0, bottom: 900 }) },
+    '#seq': { getBoundingClientRect: () => ({ top: 0, bottom: 900 }), classList: classes() },
     '#seq-stage-wrap': { style: {} }, '#seq-char-stage': {},
+    '#seq-jobs': { children: jobNames.map(name => ({ name, classList: classes() })) },
   };
   let driver, cleanup, timeline;
   const gsap = { set() {}, timeline(options) {
@@ -208,7 +216,8 @@ function sequenceHarness() {
       fromTo() { return this; }, options };
     return timeline;
   } };
-  const c3 = { ready: false, seqProgress: p => calls.push(['progress', p]),
+  const jobCalls = [];
+  const c3 = { ready: false, setJob: i => jobCalls.push(i), seqProgress: p => calls.push(['progress', p]),
     seqAttach: () => calls.push(['attach']), seqDetach: () => calls.push(['detach']) };
   const window = { __char3d: c3, scrollY: 2000, innerHeight: 900,
     ScrollTrigger: { refresh() {} },
@@ -221,7 +230,7 @@ function sequenceHarness() {
     gsap, mm: { add(query, fn) { cleanup = fn(); } } });
   vm.runInContext(`${between(home, '  function initSequence(gsap, mm)', '\n  /* ---- 起動 ----')}
     initSequence(gsap, mm);`, context);
-  return { c3, calls, events, elements, window, timeline, driver, cleanup };
+  return { c3, calls, jobCalls, events, elements, window, timeline, driver, cleanup };
 }
 
 test('Late GLB and context-loss fallback share one pin and the current scrub progress', () => {
@@ -240,7 +249,7 @@ test('Late GLB and context-loss fallback share one pin and the current scrub pro
   h.c3.ready = true;
   h.events.get('char3d:done')();
   assert.deepEqual(h.calls.slice(-2), [['progress', .62], ['attach']]);
-  assert.equal(h.timeline.options.scrollTrigger.end, '+=300%');
+  assert.equal(h.timeline.options.scrollTrigger.end, `+=${PIN}%`);
   assert.equal(h.timeline.options.scrollTrigger.scrub, .6);
 });
 
@@ -254,6 +263,87 @@ test('Leaving sequence returns the single canvas to hero; motion cleanup removes
   h.cleanup();
   assert.equal(h.events.size, 0);
   assert.equal(h.elements['#seq-stage-wrap'].style.display, '');
+});
+
+test('Every job scene has a 3D module, a still, a caption and a live service page', () => {
+  assert.deepEqual(jobNames, ['construction', 'inspection', 'video', 'dev', 'dog']);
+  assert.equal(PIN, 352);
+  assert.match(read('js/jobs/engine.js'), /order\.map\(name => import\(`\.\/\$\{name\}\.js`\)/);
+  for (const name of jobNames) {
+    assert.match(read(`js/jobs/${name}.js`), /export default function/, `${name}.js`);
+    const still = path.join(root, `images/seq/job-${name}.webp`);
+    assert.ok(existsSync(still), `job-${name}.webp`);
+    assert.ok(statSync(still).size <= 60 * 1024, `job-${name}.webp is too heavy`);
+  }
+  assert.equal((jobMarkup.match(/<h3>/g) || []).length, jobNames.length);
+  const links = [...jobMarkup.matchAll(/<a href="(\/services\/[a-z]+\/)">/g)].map(match => match[1]);
+  assert.equal(links.length, jobNames.length);
+  for (const href of links) assert.ok(existsSync(path.join(root, href, 'index.html')), href);
+});
+
+test('A job whose 3D has not arrived shows its still, and only that job', () => {
+  const h = sequenceHarness();
+  const seq = h.elements['#seq'], built = new Set([0]);
+  h.c3.ready = true;
+  h.c3.jobs = { has: i => built.has(i) };
+  const at = i => h.timeline.options.scrollTrigger.onUpdate({ progress: (60 + 52 * (i + 0.5)) / PIN });
+  h.timeline.options.scrollTrigger.onUpdate({ progress: 0 });
+  assert.equal(seq.classList.contains('is-still'), false);
+  at(0);
+  assert.equal(seq.classList.contains('is-still'), false);
+  at(4);
+  assert.equal(seq.classList.contains('is-still'), true);
+  built.add(4);
+  h.events.get('char3d:jobs')();
+  assert.equal(seq.classList.contains('is-still'), false);
+  h.timeline.options.scrollTrigger.onUpdate({ progress: 1 });
+  assert.equal(seq.classList.contains('is-still'), false);
+  h.cleanup();
+  assert.equal(h.events.size, 0);
+});
+
+test('Raw scroll position selects one job; boundaries do not flicker and jumps work both ways', () => {
+  const h = sequenceHarness();
+  h.c3.ready = true;
+  const scroll = percent => {
+    h.timeline.options.scrollTrigger.onUpdate({ progress: percent / PIN });
+    const on = h.elements['#seq-jobs'].children.filter(item => item.classList.contains('is-on'));
+    assert.ok(on.length <= 1);
+    return on.length ? on[0].name : null;
+  };
+  assert.equal(scroll(30), null);
+  assert.equal(h.elements['#seq'].classList.contains('is-job'), false);
+  assert.equal(scroll(61), null, 'inside the slack the current scene stays');
+  assert.equal(scroll(63), 'construction');
+  assert.equal(h.elements['#seq'].classList.contains('is-job'), true);
+  assert.equal(scroll(113), 'construction');
+  assert.equal(scroll(115), 'inspection');
+  assert.equal(scroll(111), 'inspection', 'reversing over a boundary keeps the scene inside the slack');
+  assert.equal(scroll(109), 'construction');
+  assert.equal(scroll(300), 'dog');
+  assert.equal(scroll(345), null, 'the closing scene has its own caption');
+  assert.equal(h.jobCalls.at(-1), jobNames.length);
+  assert.equal(scroll(0), null);
+  assert.equal(h.jobCalls.at(-1), -1);
+});
+
+test('A late or restored 3D character receives the current job before it is attached', () => {
+  const h = sequenceHarness();
+  h.timeline.options.scrollTrigger.onUpdate({ progress: 190 / PIN });
+  h.jobCalls.length = 0;
+  h.c3.ready = true;
+  h.events.get('char3d:done')();
+  assert.deepEqual(h.jobCalls, [2]);
+  assert.deepEqual(h.calls.at(-1), ['attach']);
+  delete h.c3.setJob;
+  assert.doesNotThrow(() => h.events.get('char3d:done')());
+});
+
+test('The intro hands over to the jobs before the old full turn starts', () => {
+  const h = sequenceHarness();
+  assert.equal(h.driver.vars.p, .52);
+  assert.equal(h.driver.vars.duration, 60);
+  assert.equal(cameraAt(character, h.driver.vars.p).yaw, 0);
 });
 
 function lifecycleHarness({ modelReady = true } = {}) {

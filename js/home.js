@@ -473,7 +473,10 @@
      GSAP（未ロードなら何もしない = 非表示の焼き付きも起きない）
      ====================================================================== */
   function initAnimations() {
-    if (!window.gsap || !window.ScrollTrigger) { return; }
+    if (!window.gsap || !window.ScrollTrigger) {
+      if ($('#seq')) { $('#seq').classList.add('is-static'); }   // 固定区間を作れない → 仕事を縦の一覧で見せる
+      return;
+    }
     var gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
@@ -738,6 +741,82 @@
         var tl;
         gsap.set(stage, { transformOrigin: '50% 32%' });
 
+        /* 固定区間（画面高の%）: 導入 + 仕事の数 × 1場面 + 締め。
+           スクロールは仕事を選ぶだけで、仕事の動きは時間で回る（js/jobs/engine.js）。 */
+        var jobList = $('#seq-jobs'), rail = $('#seq-rail');
+        var jobEls = jobList ? Array.prototype.slice.call(jobList.children) : [];
+        var SPAN = { intro: 60, job: 52, end: 32, slack: 2 };
+        var total = SPAN.intro + SPAN.job * jobEls.length + SPAN.end;
+        var job = -1, tabs = [], stopped = false;
+
+        /* -1 = 導入 / 0.. = 仕事 / jobEls.length = 締め。境界では今の場面を少し長く保つ */
+        function jobAt(progress) {
+          var u = progress * total;
+          var i = u < SPAN.intro ? -1 : Math.min(jobEls.length, Math.floor((u - SPAN.intro) / SPAN.job));
+          if (Math.abs(i - job) === 1 && Math.abs(u - (SPAN.intro + Math.max(i, job) * SPAN.job)) < SPAN.slack) { return job; }
+          return i;
+        }
+        function selectJob(i) {
+          if (i === job) { return; }
+          job = i;
+          seqEl.classList.toggle('is-job', i >= 0);
+          for (var k = 0; k < jobEls.length; k++) {
+            jobEls[k].classList.toggle('is-on', k === i);
+            if (tabs[k]) { tabs[k].setAttribute('aria-pressed', String(k === i)); }
+          }
+          if (window.__char3d && window.__char3d.setJob) { window.__char3d.setJob(i); }
+          syncStill();
+        }
+        /* その仕事の 3D がまだ無い（読み込み中・失敗）間は、静止画を代わりに出す */
+        function syncStill() {
+          var jobs3d = window.__char3d && window.__char3d.jobs;
+          seqEl.classList.toggle('is-still', job >= 0 && job < jobEls.length && !(jobs3d && jobs3d.has(job)));
+        }
+        /* 字幕とボタンを除いた残りを、3D を収める枠として渡す（画面比） */
+        function measure() {
+          var c3 = window.__char3d;
+          if (!rail || !c3 || !c3.setJobLayout) { return; }
+          var box = seqEl.getBoundingClientRect();
+          if (!box.width || !box.height) { return; }
+          var wide = box.width > box.height, tabRect = rail.firstElementChild.getBoundingClientRect();
+          var left = 0, right = box.width, top = tabRect.bottom - box.top + 6, bottom = box.height, short;
+          for (var k = 0; k < jobEls.length; k++) {
+            var cap = jobEls[k].querySelector('.seq-job-cap').getBoundingClientRect();
+            if (wide) { left = Math.max(left, cap.right - box.left); }
+            else { bottom = Math.min(bottom, cap.top - box.top); }
+          }
+          if (wide) { top = 84; bottom = tabRect.top - box.top - 34; right -= box.width * 0.03; }
+          else if ((short = bottom - top) < 420) { top += short * 0.04; bottom -= short * 0.05; }   // 低い端末は台と足場の余白を足す
+          c3.setJobLayout({
+            x: (left + right) / 2 / box.width, y: (top + bottom) / 2 / box.height,
+            w: Math.max(0.2, (right - left) / box.width), h: Math.max(0.2, (bottom - top) / box.height)
+          });
+        }
+        function onPause() {
+          stopped = !stopped;
+          var button = $('#seq-pause');
+          button.setAttribute('aria-pressed', String(stopped));
+          button.textContent = stopped ? '動きを再開' : '動きを止める';
+          if (window.__char3d && window.__char3d.setJobPaused) { window.__char3d.setJobPaused(stopped); }
+        }
+        if (rail) {
+          jobEls.forEach(function (el, i) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = el.getAttribute('data-label');
+            b.setAttribute('aria-pressed', 'false');
+            b.addEventListener('click', function () {
+              var st = tl.scrollTrigger;
+              window.scrollTo(0, Math.round(st.start + (SPAN.intro + SPAN.job * (i + 0.5)) / total * (st.end - st.start)));
+            });
+            tabs.push(b);
+            rail.firstElementChild.appendChild(b);
+          });
+          rail.hidden = false;
+          $('#seq-pause').addEventListener('click', onPause);
+          window.addEventListener('resize', measure);
+        }
+
         function syncCharacter() {
           var c3 = window.__char3d;
           var available = !!(c3 && c3.ready);
@@ -747,6 +826,8 @@
           var rect = seqEl.getBoundingClientRect();
           /* ピン区間または下側の可視窓だけ canvas を seq に置く。逆走時も同じ判定。 */
           var inSequence = st.isActive || (window.scrollY >= st.start && rect.bottom > 0 && rect.top < window.innerHeight);
+          if (c3.setJob) { c3.setJob(job); measure(); }
+          syncStill();
           c3.seqProgress(state.p);
           if (inSequence) { c3.seqAttach(); }
           else { c3.seqDetach(); }
@@ -754,32 +835,46 @@
 
         tl = gsap.timeline({
           scrollTrigger: {
-            trigger: '#seq', start: 'top top', end: '+=300%',
+            trigger: '#seq', start: 'top top', end: '+=' + total + '%',
             pin: true, scrub: 0.6, anticipatePin: 1,
-            onToggle: syncCharacter
+            /* 下の各セクションの表示演出は先に作られている。先に計算させないと固定区間の分だけ早く発火する */
+            refreshPriority: 1,
+            onToggle: syncCharacter, onRefresh: measure,
+            /* 場面は scrub の遅れを通さず、生のスクロール位置で決める */
+            onUpdate: function (self) { selectJob(jobAt(self.progress)); }
           }
         });
-        /* 元のSVG経路・3D進捗・星空・字幕の値をそのまま共有する。 */
-        tl.to(state, { p: 1, ease: 'none', duration: 2.6, onUpdate: syncCharacter }, 0)
+        /* 時間の単位は固定区間の%。3D の導入は p=0.52（全身・正面）で止め、旧ターンの手前で仕事へ渡す。 */
+        tl.to(state, { p: 0.52, ease: 'none', duration: SPAN.intro, onUpdate: syncCharacter }, 0)
           .fromTo(stage, { scale: 2.85, yPercent: 24, xPercent: 3 },
-            { scale: 2.15, yPercent: 6, xPercent: -2, ease: 'none', duration: 1 }, 0)
-          .to(stage, { scale: 1, yPercent: 0, xPercent: 0, ease: 'power1.inOut', duration: 1.35 }, 1)
-          .fromTo('#seq-char-head', { rotation: -6 }, { rotation: 4, ease: 'sine.inOut', duration: 2.6 }, 0)
-          .fromTo('#seq-char-face', { x: -15 }, { x: 11, ease: 'sine.inOut', duration: 2.6 }, 0)
-          .to('.seq-sky', { yPercent: 30, ease: 'none', duration: 2.6 }, 0)
-          .fromTo('.seq-cap--1', { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.45 }, 0.3)
-          .to('.seq-cap--1', { autoAlpha: 0, y: -18, duration: 0.4 }, 1.15)
-          .fromTo('.seq-cap--2', { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 0.45 }, 1.55);
+            { scale: 2.15, yPercent: 6, xPercent: -2, ease: 'none', duration: 28 }, 0)
+          .to(stage, { scale: 1, yPercent: 0, xPercent: 0, ease: 'power1.inOut', duration: 30 }, 28)
+          .fromTo('#seq-char-head', { rotation: -6 }, { rotation: 4, ease: 'sine.inOut', duration: SPAN.intro }, 0)
+          .fromTo('#seq-char-face', { x: -15 }, { x: 11, ease: 'sine.inOut', duration: SPAN.intro }, 0)
+          .to('.seq-sky', { yPercent: 30, ease: 'none', duration: total }, 0)
+          .fromTo('.seq-cap--1', { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 10 }, 8)
+          .to('.seq-cap--1', { autoAlpha: 0, y: -18, duration: 8 }, 50)
+          .fromTo('.seq-cap--2', { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 9 }, total - SPAN.end + 3);
 
         var io = 'IntersectionObserver' in window ? new IntersectionObserver(syncCharacter, { threshold: 0 }) : null;
         if (io) { io.observe(seqEl); }
         window.addEventListener('char3d:done', syncCharacter);
+        window.addEventListener('char3d:jobs', syncStill);
         syncCharacter();
         return function () {
           if (io) { io.disconnect(); }
           window.removeEventListener('char3d:done', syncCharacter);
+          window.removeEventListener('char3d:jobs', syncStill);
           if (window.__char3d) { window.__char3d.seqDetach(); }
           if (stageWrap) { stageWrap.style.display = ''; }
+          selectJob(-1);
+          if (rail) {
+            rail.hidden = true;
+            rail.firstElementChild.textContent = '';
+            if (stopped) { onPause(); }
+            $('#seq-pause').removeEventListener('click', onPause);
+            window.removeEventListener('resize', measure);
+          }
         };
       });
       window.ScrollTrigger.refresh();
