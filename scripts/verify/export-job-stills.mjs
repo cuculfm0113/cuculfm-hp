@@ -58,7 +58,21 @@ try {
         c.camera.updateProjectionMatrix();
         r.setRenderTarget(null);
         r.render(c.scene, c.camera);
-        return r.domElement.toDataURL('image/webp', quality);
+        /* 台が枠で切れる場面があるので、左右と下の縁を透明へなじませる */
+        const flat = Object.assign(document.createElement('canvas'), { width: W, height: H });
+        const g = flat.getContext('2d');
+        g.drawImage(r.domElement, 0, 0);
+        g.globalCompositeOperation = 'destination-in';
+        for (const [x, y, edge] of [[W, 0, 0.07], [0, H, 0.06]]) {
+          const fade = g.createLinearGradient(0, 0, x, y);
+          fade.addColorStop(0, x ? 'transparent' : '#000');
+          fade.addColorStop(edge, '#000');
+          fade.addColorStop(1 - edge, '#000');
+          fade.addColorStop(1, 'transparent');
+          g.fillStyle = fade;
+          g.fillRect(0, 0, W, H);
+        }
+        return flat.toDataURL('image/webp', quality);
       }, { i, at: AT[names[i]] || 0, W, H, quality });
       data = Buffer.from(dataUrl.split(',')[1], 'base64');
       quality -= 0.08;

@@ -99,6 +99,7 @@ export function createJobs(ctx) {
   function setJob(i) {
     asked = i = clamp(i | 0, -1, jobs.length - 1);
     if (i === want || (i >= 0 && !jobs[i])) return;
+    if (active && spin && clock < length) return;     // 1 回転の間は行き先を変えない（カメラが飛ぶ）。終わったら asked を見る
     want = i;
     /* 転換の前半なら行き先だけ差し替える。連続で飛ばしても明滅を重ねない */
     if (clock >= length) start();
@@ -151,6 +152,7 @@ export function createJobs(ctx) {
     if (clock < length) {
       clock = Math.min(length, clock + dt);
       if (!swapped && clock >= length * (spin ? 0.62 : 0.5)) swap();
+      if (clock >= length) setJob(asked);
       if (clock >= length && want !== shown) start();
     }
     time += step;
@@ -269,9 +271,10 @@ export function createJobs(ctx) {
         const job = file.default(kit);
         job.name = order[i];
         place(job);
+        await breath();
         await warm(job.group);
         jobs[i] = job;
-        if (asked === i) { want = i; clock = length; swap(); from = i; }
+        if (active && asked === i) { want = i; clock = length; swap(); from = i; }
         onReady(i);
       } catch (err) { console.warn('[char3d] job unavailable: ' + order[i], err); }
       await breath();

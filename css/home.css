@@ -667,6 +667,7 @@ html[data-theme="red"] .bg-red{opacity:1}
   display:inline-flex;align-items:center;min-height:44px;margin-top:.3em;
   font-size:14px;color:var(--t-text);text-decoration:underline;text-underline-offset:6px;
 }
+.seq-job-cap a:not(:last-child){margin-right:16px}
 html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,10vw,120px) 0}
 :is(html:not([data-char-state]) #seq,#seq.is-static) .seq-cap{
   position:relative;inset:auto;margin:0 auto;max-width:min(720px,88vw);text-align:left;
@@ -674,10 +675,8 @@ html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,1
 :is(html:not([data-char-state]) #seq,#seq.is-static) :is(#seq-stage-wrap,.seq-frame,.seq-meta){display:none}
 
 @media (prefers-reduced-motion:no-preference){
-  html[data-char-state] #seq:not(.is-static){
-    --seq-foot:16px;      /* 100lvh のうち、スマホ下部バーに隠れる分を避ける */
-    --seq-foot:calc(100lvh - 100svh + 16px);
-  }
+  html[data-char-state] #seq:not(.is-static){--seq-foot:16px}
+  @supports (height:1lvh){html[data-char-state] #seq:not(.is-static){--seq-foot:calc(100lvh - 100svh + 16px)}}   /* スマホ下部バーに隠れる分を避ける */
   html[data-char-state] #seq:not(.is-static) #seq-jobs{position:absolute;inset:0;z-index:3;display:block;max-width:none;margin:0;padding:0;pointer-events:none}
   html[data-char-state] #seq:not(.is-static) .seq-job{position:absolute;inset:0;visibility:hidden;opacity:0}
   html[data-char-state] #seq:not(.is-static) .seq-job.is-on{visibility:visible;opacity:1;transition:opacity .25s ease .1s}
@@ -686,14 +685,14 @@ html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,1
     width:min(360px,27vw);pointer-events:auto;text-shadow:0 0 18px rgba(0,5,16,.9);
   }
   html[data-char-state] #seq:not(.is-static) .seq-job-still{
-    position:absolute;right:6%;top:88px;bottom:110px;width:60%;height:auto;max-height:none;object-position:50% 60%;
+    position:absolute;right:6%;top:88px;width:60%;height:calc(100% - 198px);max-height:none;object-position:50% 60%;
     visibility:hidden;
   }
   /* 静止画は 3D が使えない間だけ（読み込み中・失敗・コンテキスト喪失） */
   html[data-char-state] #seq.is-still:not(.is-static) .seq-job.is-on .seq-job-still,
   html[data-char-state]:not([data-char-state="ready"]) #seq:not(.is-static) .seq-job.is-on .seq-job-still{visibility:visible}
   #seq.is-still #seq-3d{visibility:hidden}
-  html[data-char-state] #seq.is-job:not(.is-static) #seq-stage-wrap{visibility:hidden}
+  html[data-char-state] #seq.is-job:not(.is-static):not(.is-end) #seq-stage-wrap{visibility:hidden}
   #seq.is-job .seq-meta{visibility:hidden}
   /* 締めの字幕も仕事の字幕と同じ側に置き、3D と重ねない */
   html[data-char-state] #seq:not(.is-static) .seq-cap--2{left:var(--pad);right:auto;top:auto;bottom:36%;width:min(360px,27vw);max-width:none;text-align:left}
@@ -720,7 +719,7 @@ html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,1
   #seq-rail{inset:74px 0 auto;display:block}
   .seq-tabs{margin:0 12px;padding:3px;gap:0}
   .seq-tabs button{flex:1 1 auto;padding:0 6px;font-size:13px}
-  .seq-tools{position:absolute;left:0;right:0;top:calc(100svh - 74px - 58px);justify-content:center;gap:12px;background:none}
+  .seq-tools{position:absolute;left:0;right:0;top:calc(100vh - 74px - 58px);top:calc(100svh - 74px - 58px);justify-content:center;gap:12px;background:none}
   .seq-tools :is(button,a){font-size:13px}
   html[data-char-state] #seq:not(.is-static) .seq-job-cap{
     left:20px;right:20px;width:auto;top:auto;transform:none;bottom:calc(var(--seq-foot) + 50px);
@@ -729,7 +728,7 @@ html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,1
   html[data-char-state] #seq:not(.is-static) .seq-job-cap p{font-size:13px;line-height:1.7;margin-top:.35em}
   html[data-char-state] #seq:not(.is-static) .seq-job-cap a{font-size:13px;margin-top:0}
   html[data-char-state] #seq:not(.is-static) :is(.seq-cap--1,.seq-cap--2){left:20px;right:20px;top:auto;bottom:calc(var(--seq-foot) + 64px);width:auto;max-width:none}
-  html[data-char-state] #seq:not(.is-static) .seq-job-still{left:0;right:0;width:100%;top:128px;bottom:calc(var(--seq-foot) + 210px)}
+  html[data-char-state] #seq:not(.is-static) .seq-job-still{left:0;right:0;width:100%;top:128px;height:calc(100% - var(--seq-foot) - 338px)}
 }
 
 /* ヒーローの和文タグライン（corner--c の2行目） */

@@ -51,7 +51,7 @@ Insights一覧は先頭記事を入口として強調し、続く記事はカテ
 |---|---|
 | スクロールの役割 | どの仕事かを選ぶだけ。仕事の動きは時間で回るループ |
 | 固定区間 | 導入60% + 52%×仕事の数 + 締め32%。5場面で352%（以前は300%） |
-| 場面の数・順番・字幕 | `index.html` の `#seq-jobs` の `<li data-job>` が唯一の元。並べ替え・削除はここだけで効く。1場面 = `js/jobs/<名前>.js` + `images/seq/job-<名前>.webp` |
+| 場面の数・順番・字幕 | `index.html` の `#seq-jobs` の `<li data-job>` が唯一の元。並べ替え・削除はここだけで画面に効く（`scripts/test-home-motion.mjs` の場面名・並び・合計の期待値も合わせて直す）。1場面 = `js/jobs/<名前>.js` + `images/seq/job-<名前>.webp` |
 | 場面の判定 | scrubの遅れを通さない生のスクロール位置。境界の前後2%は今の場面を保つ |
 | 転換 | 約0.8秒。露出を落とし、一番暗い瞬間に道具を替える。導入→最初の仕事だけ1回転して背中の三日月を見せる。白い点滅は使わない |
 | 安全装備 | ヘルメットは現場の場面（建設・下水道）だけ。開いたマンホール・社名・路線名・人孔番号は出さない |
@@ -67,7 +67,8 @@ Insights一覧は先頭記事を入口として強調し、続く記事はカテ
 
 ```bash
 python3 -m http.server 8000                 # 別の端末で
-node scripts/verify/export-job-stills.mjs   # images/seq/job-*.webp を上書き。playwright が要る
+node scripts/verify/export-job-stills.mjs   # images/seq/job-*.webp を上書き
+# 初回だけ: (cd scripts && npm i --no-save playwright && npx playwright install chromium)
 ```
 
 ## 4. 再現・検証

@@ -631,7 +631,7 @@ function createModel(kit) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.0, metalnessFactor * 0.75, done);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance *= done;
-        float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.3);
+        float rim = pow(max(0.0, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), 2.3);
         totalEmissiveRadiance += mix(vec3(0.0), vec3(0.17, 0.48, 0.60), done) * rim;
         totalEmissiveRadiance += (vec3(1.0, 0.70, 0.22) * exp(-abs(vY - uFin) * 34.0) + vec3(0.20, 0.85, 1.0) * exp(-abs(vY - uCut) * 34.0)) * uSeam;`);
   };
@@ -730,10 +730,10 @@ function createSheet({ THREE, SCREEN }, map) {
         vec3 c = vC.rgb; float a = vC.a;
         if (k < 0.5) a *= in0;
         else if (k < 1.5) {
-          /* 画像: x が p を越えた所は青一色の下絵。境目に細い光 */
-          float lum = dot(tex, vec3(0.30, 0.59, 0.11)), x = n.x * 0.5 + 0.5, on = vFx.x >= 1.0 ? 1.0 : smoothstep(vFx.x + 0.02, vFx.x - 0.02, x);
+          /* 画像: x が p を越えた所は青一色の下絵。境目に細い光。一定値 1.0 も補間で 1 をわずかに下回るので 0.9999 で比べる */
+          float lum = dot(tex, vec3(0.30, 0.59, 0.11)), x = n.x * 0.5 + 0.5, on = vFx.x >= 0.9999 ? 1.0 : smoothstep(vFx.x + 0.02, vFx.x - 0.02, x);
           c *= mix(mix(vec3(0.020, 0.070, 0.175), vec3(0.16, 0.42, 0.72), lum), tex, on);
-          if (vFx.x > 0.0 && vFx.x < 1.0) c += vec3(0.35, 0.80, 0.95) * exp(-abs(x - vFx.x) * 46.0) * 0.8;
+          if (vFx.x > 0.0 && vFx.x < 0.9999) c += vec3(0.35, 0.80, 0.95) * exp(-abs(x - vFx.x) * 46.0) * 0.8;
           a *= in0;
         }
         else if (k < 2.5) { a *= 1.0 - smoothstep(vFx.z * 0.5 - aa, vFx.z * 0.5 + aa, abs(d + vFx.z * 0.5)); a *= step((n.x + 1.0 + 1.0 - n.y) * 0.25, vFx.x); }

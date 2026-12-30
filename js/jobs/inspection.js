@@ -759,7 +759,7 @@ export default function make(kit) {
           float bank = abs(w.x) + 0.075 * vn(vec2(X * 15.0, 5.0 + sign(w.x)));
           wat = mix(wat, vec3(0.085, 0.070, 0.038), smoothstep(0.44, 0.61, bank) * 0.88);
           col = wat * light * 1.05;
-          col += vec3(0.85, 0.86, 0.70) * light * smoothstep(0.58, 0.90, s) * exp(-pow(w.x / 0.20, 2.0)) * 0.55 * smoothstep(0.020, 0.004, px);
+          col += vec3(0.85, 0.86, 0.70) * light * smoothstep(0.58, 0.90, s) * exp(-w.x * w.x * 25.0) * 0.55 * smoothstep(0.020, 0.004, px);
           col = mix(col, vec3(0.8, 0.82, 0.7) * light * 0.8, rim * 0.25);
         }
         col *= mix(0.55, 1.0, smoothstep(1.05, 0.45, length(q * vec2(0.86, 1.1))));    // 周辺の落ち

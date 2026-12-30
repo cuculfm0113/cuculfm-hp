@@ -751,7 +751,7 @@ function makeDog(kit, lamp) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;')   // 毛の房は裏からも同じ明るさ
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ( vMat.z + 0.32 * lampGlow( normal, vViewPosition, 0.25 ) );
-        { float fz = pow( 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ), 2.2 ) * step( 0.8, vMat.x );
+        { float fz = pow( max( 0.0, 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.2 ) * step( 0.8, vMat.x );
           totalEmissiveRadiance += ( diffuseColor.rgb * 0.10 + vec3( 0.040, 0.041, 0.052 ) ) * fz;
           totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.270, 0.240, 0.200 ) * step( 0.8, vMat.x ) * smoothstep( 0.35, 1.0, normal.z ); }`)
       .replace('#include <opaque_fragment>', 'outgoingLight /= 1.0 + 0.42 * dot( outgoingLight, vec3( 0.3333 ) );\n#include <opaque_fragment>');   // 白い毛を飛ばさない

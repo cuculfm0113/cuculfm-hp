@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Node-only motion contracts. No browser, network, screenshots or file writes. */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -269,16 +269,35 @@ test('Every job scene has a 3D module, a still, a caption and a live service pag
   assert.deepEqual(jobNames, ['construction', 'inspection', 'video', 'dev', 'dog']);
   assert.equal(PIN, 352);
   assert.match(read('js/jobs/engine.js'), /order\.map\(name => import\(`\.\/\$\{name\}\.js`\)/);
-  for (const name of jobNames) {
-    assert.match(read(`js/jobs/${name}.js`), /export default function/, `${name}.js`);
-    const still = path.join(root, `images/seq/job-${name}.webp`);
-    assert.ok(existsSync(still), `job-${name}.webp`);
-    assert.ok(statSync(still).size <= 60 * 1024, `job-${name}.webp is too heavy`);
-  }
-  assert.equal((jobMarkup.match(/<h3>/g) || []).length, jobNames.length);
-  const links = [...jobMarkup.matchAll(/<a href="(\/services\/[a-z]+\/)">/g)].map(match => match[1]);
-  assert.equal(links.length, jobNames.length);
-  for (const href of links) assert.ok(existsSync(path.join(root, href, 'index.html')), href);
+  const items = jobMarkup.split('<li ').slice(1);
+  assert.equal(items.length, jobNames.length);
+  items.forEach((item, i) => {
+    const name = jobNames[i], source = read(`js/jobs/${name}.js`);
+    assert.match(source, /export default function/, `${name}.js`);
+    // `node --check file.js` passes broken ES modules, so feed the source as a module.
+    execFileSync(process.execPath, ['--input-type=module', '--check'], { input: source, stdio: ['pipe', 'ignore', 'pipe'] });
+    assert.ok(item.includes(`src="/images/seq/job-${name}.webp"`), `${name}: still src`);
+    const still = readFileSync(path.join(root, `images/seq/job-${name}.webp`));
+    assert.equal(still.toString('latin1', 0, 4) + still.toString('latin1', 8, 12), 'RIFFWEBP', `job-${name}.webp`);
+    assert.ok(still.length <= 60 * 1024, `job-${name}.webp is too heavy`);
+    assert.match(item, /<h3>/, name);
+    const href = (item.match(/<a href="(\/services\/[a-z]+\/)">/) || [])[1];
+    assert.equal(href, `/services/${{ dev: 'web' }[name] || name}/`, `${name}: link`);
+    assert.ok(existsSync(path.join(root, href, 'index.html')), href);
+  });
+});
+
+test('The pin is measured before the sections below it, and stop / job reach the 3D engine', () => {
+  assert.match(home, /trigger: '#seq'[\s\S]{0,400}?refreshPriority: 1/);
+  assert.match(home, /addEventListener\('click', onPause\)/);
+  assert.match(between(home, 'function onPause()', 'if (rail)'), /setJobPaused\(stopped\)/);
+  const sent = [];
+  const context = vm.createContext({ wantJob: -1, wantPaused: false,
+    jobs: { setJob: i => sent.push(['job', i]), setPaused: v => sent.push(['paused', v]) } });
+  vm.runInContext(`${between(character, '  function setJob(i)', '  function setJobLayout')} setJob(3); setJobPaused(true);`, context);
+  assert.deepEqual(sent, [['job', 3], ['paused', true]]);
+  assert.equal(context.wantJob, 3);
+  assert.equal(context.wantPaused, true);
 });
 
 test('A job whose 3D has not arrived shows its still, and only that job', () => {

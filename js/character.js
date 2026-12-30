@@ -777,7 +777,7 @@ function boot(){
     const dt = Math.min(clock.getDelta(), 0.1);
     const now = performance.now();
     if (jobs && mode === 'seq') jobs.pre();            // 仕事の姿勢→歩行クリップの値へ戻す
-    if (mixer && !RMQ.matches) mixer.update(jobs && jobs.paused && mode === 'seq' ? 0 : dt);
+    if (mixer && !RMQ.matches) mixer.update(wantPaused && mode === 'seq' ? 0 : dt);
     stepTheme(now);
     if (mode === 'hero'){
       /* 全身ヨー + Head ボーンの微オフセット（mixer 適用後に上乗せ） */
@@ -881,6 +881,7 @@ function boot(){
   function seqAttach(){
     if (!ready || dead || contextLost || mode === 'seq') return;
     mode = 'seq';
+    loadJobs();              // 入った時に読めなかった場合（動きを減らす設定・コンテキスト喪失）の再試行
     container.style.opacity = '1';
     heroWrap.classList.add('is-3d');
     seqWrap.classList.add('is-on');

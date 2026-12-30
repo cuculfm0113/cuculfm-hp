@@ -474,7 +474,10 @@
      ====================================================================== */
   function initAnimations() {
     if (!window.gsap || !window.ScrollTrigger) {
-      if ($('#seq')) { $('#seq').classList.add('is-static'); }   // 固定区間を作れない → 仕事を縦の一覧で見せる
+      if ($('#seq')) {                                             // 固定区間を作れない → 仕事を縦の一覧で見せる
+        if ($('#seq-cucul-char')) { $('#seq-cucul-char').remove(); }   // 表示先が無いので、SVG は hero に残す
+        $('#seq').classList.add('is-static');
+      }
       return;
     }
     var gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
@@ -760,6 +763,7 @@
           if (i === job) { return; }
           job = i;
           seqEl.classList.toggle('is-job', i >= 0);
+          seqEl.classList.toggle('is-end', i === jobEls.length);
           for (var k = 0; k < jobEls.length; k++) {
             jobEls[k].classList.toggle('is-on', k === i);
             if (tabs[k]) { tabs[k].setAttribute('aria-pressed', String(k === i)); }
@@ -792,10 +796,21 @@
             w: Math.max(0.2, (right - left) / box.width), h: Math.max(0.2, (bottom - top) / box.height)
           });
         }
+        /* 端末の向きを変えると固定区間の長さが変わる。見ていた仕事の位置へ戻す */
+        var width = seqEl.clientWidth, keep = -1;
+        function hold() { keep = tl.scrollTrigger.isActive ? tl.scrollTrigger.progress : -1; }
+        function onRefresh(st) {
+          var w = seqEl.clientWidth, p = keep;
+          keep = -1;
+          if (w !== width) {
+            width = w;
+            if (p >= 0) { window.scrollTo(0, Math.round(st.start + p * (st.end - st.start))); }
+          }
+          measure();
+        }
         function onPause() {
           stopped = !stopped;
           var button = $('#seq-pause');
-          button.setAttribute('aria-pressed', String(stopped));
           button.textContent = stopped ? '動きを再開' : '動きを止める';
           if (window.__char3d && window.__char3d.setJobPaused) { window.__char3d.setJobPaused(stopped); }
         }
@@ -815,6 +830,7 @@
           rail.hidden = false;
           $('#seq-pause').addEventListener('click', onPause);
           window.addEventListener('resize', measure);
+          window.addEventListener('resize', hold);
         }
 
         function syncCharacter() {
@@ -839,7 +855,7 @@
             pin: true, scrub: 0.6, anticipatePin: 1,
             /* 下の各セクションの表示演出は先に作られている。先に計算させないと固定区間の分だけ早く発火する */
             refreshPriority: 1,
-            onToggle: syncCharacter, onRefresh: measure,
+            onToggle: syncCharacter, onRefresh: onRefresh,
             /* 場面は scrub の遅れを通さず、生のスクロール位置で決める */
             onUpdate: function (self) { selectJob(jobAt(self.progress)); }
           }
@@ -874,6 +890,7 @@
             if (stopped) { onPause(); }
             $('#seq-pause').removeEventListener('click', onPause);
             window.removeEventListener('resize', measure);
+            window.removeEventListener('resize', hold);
           }
         };
       });

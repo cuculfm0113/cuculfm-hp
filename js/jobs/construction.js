@@ -321,14 +321,14 @@ export default function make(kit) {
       [a, b2].forEach(p => b.box(0.05, 0.05, 0.026, C.clamp, { at: [p[0], p[1], z], m: 'metal' }));
     });
     brace([0.05, 0.32], [w - 0.05, 1.87], d + 0.034, 0.46);
-    /* 足場板 2 枚 × 2 段。上は裏から、下は表から見える */
-    [[py(0) + 0.045, 0.36], [py(4) + 0.045, 0.64]].forEach(([y, t], lv) => [0.155, 0.425].forEach((z, i) => {
-      const o = { d: t + i * 0.04, l: 0.22, from: [0, 0.26, 0] };
-      put(frame, o, b => {
+    /* 足場板 2 枚。上段は組み立て途中の枠だけ（板を載せると手すりの高さが足りない足場に見える） */
+    [0.155, 0.425].forEach((z, i) => {
+      const y = py(0) + 0.045;
+      put(frame, { d: 0.36 + i * 0.04, l: 0.22, from: [0, 0.26, 0] }, b => {
         b.box(w - 0.06, 0.036, 0.250, '#98a1a6', { at: [w / 2, y, z], m: 'metal' });
         [0.07, w - 0.07].forEach(x => [-0.08, 0.08].forEach(q => b.box(0.10, 0.018, 0.032, C.steelD, { at: [x + (x < 1 ? -0.05 : 0.05), y + 0.012, z + q], m: 'metal' })));
-      }, plate(w - 0.07, 0.246, REG.plank, { turn: true, at: [w / 2, y + (lv ? -0.0185 : 0.0185), z], rot: [lv ? Math.PI / 2 : -Math.PI / 2, 0, 0] }));
-    }));
+      }, plate(w - 0.07, 0.246, REG.plank, { turn: true, at: [w / 2, y + 0.0185, z], rot: [-Math.PI / 2, 0, 0] }));
+    });
     /* 背面の養生シート。黒いコートの輪郭を立てる中間の明るさ。支柱へひもで張るので、大きくゆるくたわむ */
     {
       const tw = w - 0.10, th = 1.58, g = new THREE.PlaneGeometry(tw, th, 20, 7), q = g.attributes.position, uv = g.attributes.uv, [tx, ty, rw, rh] = REG.tarp;
@@ -349,9 +349,6 @@ export default function make(kit) {
         b.box(0.076, 0.010, 0.010, '#b9b3a2', { at: [x + s * 0.044, y, 0.050], rot: [0, s * -0.75, 0] });
       })));
     }
-    /* 上段の幅木 */
-    put(frame, { d: 0.80, l: 0.18, from: [0, 0.20, 0.10] }, b => b.box(w - 0.10, 0.11, 0.016, C.woodD, { at: [w / 2, py(4) + 0.12, d - 0.045] }),
-      plate(w - 0.102, 0.108, [REG.wood[0], REG.wood[1], 100, 500], { turn: true, at: [w / 2, py(4) + 0.12, d - 0.0362] }));
   }
 
   /* ================================================================ 基礎の型枠と鉄筋 */
@@ -573,7 +570,7 @@ export default function make(kit) {
     update(t, k) {
       stage.set(k);
       knob.rotation.x = keys(t, FOCUS) * 1.5;
-      target.position.y = 1.235 + keys(t, RISE) * 0.105;
+      target.position.y = 1.467 + keys(t, RISE) * 0.105;      // RISE=1 で視準線の高さ 1.572
       target.scale.setScalar(Math.max(0.001, ease(k, 0.62, 0.86)));
     },
     enter() { stage.reset(); },
