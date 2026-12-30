@@ -661,7 +661,7 @@ html[data-theme="red"] .bg-red{opacity:1}
   display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:36px 28px;
 }
 .seq-job-still{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:50% 100%}
-.seq-job-cap h3{font-family:var(--font-body);font-weight:700;font-size:clamp(20px,2.3vw,30px);line-height:1.5;letter-spacing:-.02em;color:var(--t-text)}
+.seq-job-cap h3{word-break:keep-all;overflow-wrap:anywhere;font-family:var(--font-body);font-weight:700;font-size:clamp(20px,2.3vw,30px);line-height:1.5;letter-spacing:-.02em;color:var(--t-text)}
 .seq-job-cap p{margin-top:.6em;font-size:14px;line-height:1.85;color:var(--t-muted)}
 .seq-job-cap a{
   display:inline-flex;align-items:center;min-height:44px;margin-top:.3em;
@@ -692,6 +692,8 @@ html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,1
   html[data-char-state] #seq.is-still:not(.is-static) .seq-job.is-on .seq-job-still,
   html[data-char-state]:not([data-char-state="ready"]) #seq:not(.is-static) .seq-job.is-on .seq-job-still{visibility:visible}
   #seq.is-still #seq-3d{visibility:hidden}
+  /* 1 枚の canvas を hero から移すので、固定した瞬間に急に現れる。なじませる */
+  #seq-3d.is-on{animation:seq-3d-in .35s ease-out}
   html[data-char-state] #seq.is-job:not(.is-static):not(.is-end) #seq-stage-wrap{visibility:hidden}
   #seq.is-job .seq-meta{visibility:hidden}
   /* 締めの字幕も仕事の字幕と同じ側に置き、3D と重ねない */
@@ -699,6 +701,7 @@ html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,1
   @media (max-width:1200px),(max-aspect-ratio:1/1){html[data-char-state] #seq:not(.is-static) .seq-meta{display:none}}   /* 切替ボタンと重なる幅 */
 }
 
+@keyframes seq-3d-in{from{opacity:0}}
 #seq-rail{position:absolute;z-index:4;left:var(--pad);right:var(--pad);bottom:var(--seq-foot,16px);display:flex;align-items:center;justify-content:space-between;gap:12px 24px}
 #seq-rail[hidden]{display:none}
 .seq-tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--t-line);border-radius:999px;background:rgba(0,5,16,.72)}
