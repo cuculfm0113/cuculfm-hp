@@ -358,6 +358,7 @@ puli / shar-pei / cane-corso / greyhound）はプレースホルダのままに�
 | トップの本文、固定ナビ、フォーム、事業カード、フッター | `css/home-ui.css` |
 | トップのhero / seqの配置、星空・月、テーマ、INDEX基盤 | `css/home.css` |
 | トップのUI、GSAP、3D/SVG切替、ページ内移動 | `js/home.js` |
+| 下の段・下層の、画面に入った時の動き | `js/motion.js`（決まりは 05-design-system.md 4章） |
 | 3Dモデル・マテリアル・照明・カメラ・描画復帰 | `js/character.js` |
 | FDE／会社概要／Insights一覧のレイアウト | 各HTMLのマーカー外＋`css/pages.css` |
 | 既存下層共通のスタイル | `services/style.css`（29ページへ波及） |

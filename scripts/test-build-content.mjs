@@ -1031,25 +1031,6 @@ test('ロードマップの折りたたみは JS 無効時に本文を隠さな�
   assert(HOME_JS.includes('initRoadmapFold();'), 'initRoadmapFold() が呼ばれていません');
 });
 
-test('新セクションの reveal は gsap.from（GSAP が落ちても可視のまま）', () => {
-  const triggers = ['#fde-cross', '.fde-steps-in', '.pillar-in', '.biz-scroller', '.svc-in',
-    '#challenges', '#roadmap', '#usecases', '#faq'];
-  for (const trg of triggers) {
-    const re = new RegExp(`gsap\\.from\\([^;]*?trigger: '${trg.replace(/[.#]/g, '\\$&')}'`);
-    assert(re.test(HOME_JS), `${trg} の reveal が gsap.from で登録されていません`);
-  }
-});
-
-test('新セクションが reduced-motion で即時可視になる', () => {
-  const start = HOME_JS.indexOf("mm.add('(prefers-reduced-motion: reduce)'");
-  assert(start > 0, 'reduced-motion の打ち消しブロックがありません');
-  const src = HOME_JS.slice(start, HOME_JS.indexOf("mm.add('(prefers-reduced-motion: no-preference)'"));
-  for (const sel of ['.pillar-card', '.step-card', '.chal-card', '.rm-item',
-    '.uc-item', '.faq-item', '.svc-item']) {
-    assert(src.includes(`'${sel}'`), `reduced-motion の打ち消しに ${sel} がありません`);
-  }
-});
-
 test('jsonld-webpage は pages 未定義のページでエラーになる', () => {
   const src = '<div><!-- BEGIN:jsonld-webpage --><!-- END:jsonld-webpage --></div>';
   const r = injectFile(src, C, 'nowhere/index.html');
@@ -1079,6 +1060,106 @@ const PUBLIC_PAGES = (() => {
   walk(ROOT);
   return out.sort();
 })();
+
+/* 登場の動き（js/motion.js）。#seq より下の段と、下に挙げたページだけで使う */
+const MOTION_JS = read('js/motion.js');
+const MOTION_PAGES = ['index.html', 'about/index.html', 'articles/index.html', 'event/index.html', 'fde/index.html',
+  'insights/index.html', 'recruit/index.html', 'services/ai/index.html', 'services/construction/index.html',
+  'services/document/index.html', 'services/dog/index.html', 'services/dog/pet-floor/index.html',
+  'services/inspection/index.html', 'services/tools/index.html', 'services/video/index.html', 'services/web/index.html'];
+
+test('下の段の登場は motion.js だけが持つ（GSAP と二重に動かさない）', () => {
+  const triggers = ['#fde-cross', '.fde-steps-in', '.pillar-in', '.biz-scroller', '.svc-in',
+    '#challenges', '#roadmap', '#usecases', '#news', '#about', '#faq', '#contact'];
+  for (const trg of triggers) {
+    const re = new RegExp(`gsap\\.(?:from|fromTo)\\((?!'#biz-line')[^;]*?trigger: '${trg.replace(/[.#]/g, '\\$&')}'`);
+    assert(!re.test(HOME_JS), `${trg} の登場が home.js に残っています（motion.js と重なり、透明のまま残る）`);
+  }
+  // trigger の名前だけでなく、動かす物でも見る。gsap.from / fromTo を直に使って良いのは INDEX と進捗線だけ
+  const moved = [...HOME_JS.matchAll(/gsap\.(?:from|fromTo)\(\s*(\[[^\]]*\]|[^,]+)/g)].map((m) => m[1]);
+  assertEq(moved.join(' | '), "['.idx-group h3', '.idx-item'] | '#biz-line'", 'home.js の gsap.from / fromTo で動かす物が決まりと違います');
+  const targets = MOTION_JS.slice(MOTION_JS.indexOf('var TARGETS'), MOTION_JS.indexOf('var KEEP'));
+  for (const sel of ['.pillar-card', '.step-card', '.chal-card', '.rm-item', '.uc-item', '.faq-item', '.svc-item',
+    '.biz-card', '.news-card']) {
+    assert(targets.includes(sel), `motion.js の対象に ${sel} がありません`);
+  }
+  assert(!/gsap|ScrollTrigger/i.test(MOTION_JS), 'motion.js が GSAP を参照しています（CDN 断で動きが変わる）');
+});
+
+test('motion.js は決めたページにだけ1回ずつ入る（記事本文には入れない）', () => {
+  const tag = /<script\b[^>]*\bmotion\.js\b[^>]*>/g;   // 書き方が違っても数える
+  const found = [];
+  for (const rel of PUBLIC_PAGES) {
+    const n = (read(rel).match(tag) || []).length;
+    assert(n <= 1, `${rel} に motion.js が ${n} 回入っています`);
+    if (n) found.push(rel);
+  }
+  assertEq(found.sort().join('\n'), MOTION_PAGES.slice().sort().join('\n'), 'motion.js の入るページが決まりと違います');
+});
+
+test('motion.js は入口を隠さず、隠すのも後始末もアニメーションだけで行う', () => {
+  const reduceAt = MOTION_JS.indexOf('reduce.matches');
+  assert(reduceAt > 0 && reduceAt < MOTION_JS.indexOf('.observe('), 'reduced-motion を監視の開始より前に見ていません');
+  const targets = MOTION_JS.slice(MOTION_JS.indexOf('var TARGETS'), MOTION_JS.indexOf('var KEEP'));
+  for (const bad of ['.ct-', "'#contact", '.contact', 'form', 'button', '.btn', 'hero', 'photo-', 'scroll-gallery', 'equipment-card', 'iframe']) {
+    assert(!targets.includes(bad), `motion.js の対象に ${bad} が入っています`);
+  }
+  const keep = MOTION_JS.slice(MOTION_JS.indexOf('var KEEP'), MOTION_JS.indexOf('var NEAR'));
+  for (const sel of ['iframe', 'video', 'form', 'a[href^="tel:"]', 'a[href*="#contact"]']) {
+    assert(keep.includes(sel), `motion.js の除外に ${sel} がありません`);
+  }
+  assert(!/\.style\b|classList|className|visibility:|fill: '(?:both|forwards)'/.test(MOTION_JS.replace(/\/\*[\s\S]*?\*\//g, '')),
+    'motion.js が inline style・クラス・fill で状態を残しています（hover が死ぬ、透明のまま残る）');
+  assert(MOTION_JS.includes("'beforeprint'"), '印刷の時に全部見せる処理がありません');
+  assert(MOTION_JS.includes("'focusin'"), 'キー操作で移った先を見せる処理がありません');
+});
+
+test('motion.js を動かすと、待たせた物を必ず出し、入口と動きを減らす設定では何もしない', () => {
+  const link = {};   // 待たせる物の中にあるリンク
+  const run = ({ reduced = false, keep = false, focused = false } = {}) => {
+    const log = []; const on = {}; const io = [];
+    const anim = { effect: { updateTiming() {} }, pause: () => log.push('待つ'), play: () => log.push('出す'), cancel: () => log.push('全部見せる') };
+    const el = { parentElement: { closest: () => null }, querySelector: (q) => (keep && q.includes('tel:') ? {} : null),
+      matches: () => false, contains: (t) => t === link, animate: () => anim };
+    class IO { constructor(cb) { this.cb = cb; this.els = []; io.push(this); } observe(e) { this.els.push(e); } unobserve() {} disconnect() {} }
+    const listen = (t, f) => { on[t] = f; };
+    const window = { innerHeight: 900, IntersectionObserver: IO, addEventListener: listen, matchMedia: () => ({ matches: reduced, addEventListener() {} }) };
+    vm.runInNewContext(MOTION_JS, { window, IntersectionObserver: IO, Element: class { animate() {} },
+      document: { activeElement: focused ? link : {}, querySelectorAll: () => [el], addEventListener: listen } });
+    /** 監視に入っている時だけ、画面の上から top の位置に来た事を知らせる */
+    const at = (i, top) => { if (io[i] && io[i].els.length) io[i].cb([{ isIntersecting: true, target: el, boundingClientRect: { top } }]); };
+    return { log, on, at };
+  };
+  const steps = (o, f) => { const r = run(o); r.at(0, 1000); f(r); return r.log.join(); };
+  assertEq(steps({}, (r) => r.at(1, 860)), '待つ,出す', '画面に入っても出ません（透明のまま残る）');
+  assertEq(steps({}, (r) => r.on.beforeprint && r.on.beforeprint()), '待つ,全部見せる', '印刷の時に隠れたままです');
+  assertEq(steps({}, (r) => r.on.focusin && r.on.focusin({ target: link })), '待つ,全部見せる', 'キー操作で移った先が隠れたままです');
+  assertEq(steps({ focused: true }, () => {}), '', 'キー操作で先に移っていた物を、後から隠しています');
+  assertEq(steps({ keep: true }, () => {}), '', '電話・相談を中に持つ物を隠しています');
+  assertEq(steps({ reduced: true }, () => {}), '', '動きを減らす設定なのに隠しています');
+});
+
+test('CSS だけの動きは no-preference の中にあり、画面用に限る', () => {
+  for (const rel of ['css/home-ui.css', 'services/style.css']) {
+    const css = read(rel);
+    const at = css.indexOf('@media screen and (prefers-reduced-motion: no-preference)');
+    assert(at > 0, `${rel} に no-preference の囲みがありません`);
+    let end = css.indexOf('{', at) + 1;
+    for (let depth = 1; depth > 0 && end < css.length; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+    for (const m of css.matchAll(/animation(?:-name)?:[^;}]*\bmo-/g)) {
+      assert(m.index > at && m.index < end, `${rel} の mo- アニメーションが囲みの外にあります`);
+    }
+  }
+});
+
+test('流れる写真は中身の幅で並び、1周で継ぎ目なく戻る', () => {
+  const css = read('services/style.css');
+  const track = css.slice(css.indexOf('.photo-scroll-track {'), css.indexOf('}', css.indexOf('.photo-scroll-track {')));
+  assert(/width:\s*max-content/.test(track), '.photo-scroll-track に width:max-content がありません（途中で飛んで戻る）');
+  const gap = Number((track.match(/gap:\s*(\d+)px/) || [])[1]);
+  const back = Number((css.match(/@keyframes photoScroll[\s\S]{0,160}translateX\(calc\(-50% - (\d+)px\)\)/) || [])[1]);
+  assert(gap > 0 && back * 2 === gap, `photoScroll の戻り位置が半分+すき間の半分ではありません（すき間 ${gap} / 戻り ${back}）`);
+});
 
 test('フォームが Netlify Forms の検出条件を満たしている', () => {
   const ct = C.config.contact;

@@ -544,7 +544,7 @@
      FDE & AI IMPLEMENTATION （3事業を横断する技術セクション）
      ・要件では4本目の事業柱として切り離さず、3事業を横断する帯として置く
      ・見出し・本文・3ステップは content/pillars.json の crossSection から生成
-     ・初期状態で可視。GSAP は gsap.from で後から掛けるだけなので JS 無効でも読める
+     ・初期状態で可視。登場の動きは /js/motion.js が後から掛けるだけなので JS 無効でも読める
      ====================================================================== -->
 <section id="fde-cross" aria-labelledby="fde-heading">
   <div class="fde-layout">
@@ -1826,6 +1826,8 @@
 <script src="/contact/form-handler.js" defer></script>
 
 <script src="/js/home.js"></script>
+<!-- #seq より下の段の登場 -->
+<script src="/js/motion.js" defer></script>
 
 <!-- ======================================================================
      CHAR3D : ファントムDJ GLB（character-design/phantom-dj/viewer.html の

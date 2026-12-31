@@ -113,6 +113,12 @@ html[data-theme="red"] .gnav { background: rgba(22,2,8,.93); }
 .btn-roadmap,.gnav-cta { background: var(--ui-accent); border-color: var(--ui-accent); color: #000510; }
 .btn-roadmap:hover,.gnav-cta:hover { background: var(--ui-accent); border-color: var(--ui-accent); }
 
+/* Section titles below the sequence share the short gold rule used on service pages. */
+.home-page :is(.fde-in,.biz-head,.chal-head,.rm-head-sec,.uc-head,.news-head,.abt-head,.faq-head) h2::after {
+  content: ''; display: block; width: 46px; height: 2px; margin-top: 14px;
+  background: linear-gradient(90deg,#d4a017,rgba(212,160,23,0));
+}
+
 /* The three connected steps are a diagram, not a second card catalogue. */
 #fde-cross { position: relative; padding-block: var(--ui-section); }
 .fde-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: start; }
@@ -125,7 +131,7 @@ html[data-theme="red"] .gnav { background: rgba(22,2,8,.93); }
 .fde-body br,.step-body br { display: none; }
 .fde-steps { list-style: none; display: grid; gap: 0; }
 .step-card { position: relative; padding: 0 0 32px 68px; }
-.step-card:not(:last-child)::before { content: ''; position: absolute; top: 46px; bottom: 8px; left: 20px; width: 1px; background: linear-gradient(var(--ui-muted),var(--ui-line)); opacity: .5; }
+.step-card:not(:last-child)::before { content: ''; position: absolute; top: 46px; bottom: 8px; left: 20px; width: 1px; background: var(--ui-accent); opacity: .5; }
 .step-no { position: absolute; top: 2px; left: 0; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--ui-line); border-radius: 50%; box-shadow: var(--ui-edge); font: 14px var(--font-display); color: var(--ui-muted); }
 .step-en { margin-bottom: 6px; font: 11px var(--font-display); letter-spacing: .16em; text-transform: uppercase; color: var(--ui-muted); }
 .step-ja { color: var(--ui-text); font-size: 20px; line-height: 1.6; }
@@ -187,7 +193,7 @@ html[data-theme="red"] .gnav { background: rgba(22,2,8,.93); }
 .rm-intro { max-width: 720px; margin-bottom: 40px; color: var(--ui-muted); font-size: 16px; line-height: 2; }
 .rm-list { list-style: none; display: grid; gap: 16px; }
 .rm-item { position: relative; padding-left: 28px; }
-.rm-item::before { content: ''; position: absolute; left: 3px; top: 34px; bottom: -18px; width: 1px; background: var(--ui-line); }
+.rm-item::before { content: ''; position: absolute; left: 3px; top: 34px; bottom: -18px; width: 1px; background: var(--ui-accent); opacity: .5; }
 .rm-item:last-child::before { display: none; }
 .rm-item::after { content: ''; position: absolute; top: 32px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--ui-muted); }
 .rm-details { border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-glass); box-shadow: var(--ui-edge); }
@@ -428,4 +434,23 @@ html[data-theme="red"] .gnav { background: rgba(22,2,8,.93); }
   .moon { top: 56%; left: 84%; width: 64px; height: 64px; opacity: .3; }
   .seq-cap h2 { font-size: clamp(23px,6vw,30px); }
   .seq-meta { max-width: calc(100% - 40px); white-space: normal; text-align: center; }
+}
+
+/* --------------------------------------------------------------------------
+   下の段の動き（登場は js/motion.js。ここは CSS だけで動く物）
+   -------------------------------------------------------------------------- */
+@keyframes mo-line { from { transform: scaleY(0); } }
+@keyframes mo-open { from { opacity: 0; transform: translateY(-6px); } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* 質問・ロードマップを開くたびに。閉じる時はすぐ閉じる。
+     中身の要素に付けると2回目から動かないので ::details-content に付ける。非対応の環境では動かないだけ */
+  .rm-details[open]::details-content,.faq-item[open]::details-content { animation: mo-open .2s ease-out; }
+  /* 手順とロードマップをつなぐ線。画面の高さの62%、読んでいるあたりまで伸びる。
+     非対応の環境では js/motion.js が1回だけ引く */
+  @supports (animation-timeline: view()) {
+    .step-card::before,.rm-item::before {
+      transform-origin: top; animation: mo-line linear both;
+      animation-timeline: view(block 0% 38%); animation-range: entry-crossing 0% entry-crossing 100%;
+    }
+  }
 }
