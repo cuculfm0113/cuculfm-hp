@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>イベント告知 | CUCUL FM</title>
-    <meta name="description" content="ククルFMのPR資料・イベント告知をご覧いただけます。">
+    <title>開催したイベント | CUCUL FM</title>
+    <meta name="description" content="2026年4月19日に黒保根芝生広場で開催された「CUCUL DOG DAY」の開催日・会場・内容とチラシを掲載しています。このイベントは終了しました。">
     <link rel="canonical" href="https://cucul-fm.com/event/">
 
     <!-- Open Graph / SNS Share -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://cucul-fm.com/event/">
-    <meta property="og:title" content="イベント告知 | CUCUL FM">
-    <meta property="og:description" content="ククルFMのPR資料・イベント告知をご覧いただけます。">
+    <meta property="og:title" content="開催したイベント | CUCUL FM">
+    <meta property="og:description" content="2026年4月19日に黒保根芝生広場で開催された「CUCUL DOG DAY」の開催日・会場・内容とチラシを掲載しています。このイベントは終了しました。">
     <meta property="og:image" content="https://cucul-fm.com/images/ogp/ogp-default.png">
     <meta property="og:locale" content="ja_JP">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="イベント告知 | CUCUL FM">
-    <meta name="twitter:description" content="ククルFMのPR資料・イベント告知をご覧いただけます。">
+    <meta name="twitter:title" content="開催したイベント | CUCUL FM">
+    <meta name="twitter:description" content="2026年4月19日に黒保根芝生広場で開催された「CUCUL DOG DAY」の開催日・会場・内容とチラシを掲載しています。このイベントは終了しました。">
     <meta name="twitter:image" content="https://cucul-fm.com/images/ogp/ogp-default.png">
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/images/icons/favicon-192.png" type="image/png" sizes="192x192">
@@ -29,69 +29,140 @@
     <link rel="stylesheet" href="../style.css">
     <style>
         .event-page {
-            padding: clamp(110px, 14vw, 150px) 0 clamp(40px, 8vw, 80px);
-            min-height: 80vh;
+            padding: clamp(110px, 14vw, 150px) 0 clamp(48px, 8vw, 90px);
         }
-        .event-pdf-container {
-            max-width: 900px;
-            margin: 0 auto;
-            border-radius: 4px;
-            overflow: hidden;
-            /* 金縁フレーム(サイト共通プリミティブ)。PDF可読性のため下地は白のまま */
-            border: 1px solid var(--c-gold);
-            box-shadow:
-                0 0 0 3px rgba(20, 16, 9, 0.9),
-                0 0 0 4px var(--c-gold-soft),
-                0 26px 64px -30px rgba(0, 0, 0, 0.95);
-            background: #fff;
-        }
-        .event-pdf-container iframe {
-            width: 100%;
-            height: 80vh;
-            min-height: 600px;
-            border: none;
-        }
+        .event-inner { max-width: 1000px; margin: 0 auto; }
         .event-header {
             text-align: center;
-            margin-bottom: clamp(24px, 4vw, 40px);
+            margin-bottom: clamp(28px, 4vw, 44px);
         }
-        .event-header .page-label {
+        .page-label {
             font-family: var(--font-display);
-            font-size: clamp(0.6rem, 1.3vw, 0.7rem);
-            letter-spacing: 0.34em;
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
             text-transform: uppercase;
             color: var(--color-primary);
             margin-bottom: 8px;
         }
         .event-header h1 {
-            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-size: clamp(1.6rem, 3.4vw, 2.2rem);
             font-weight: 700;
-            color: var(--color-text);
         }
-        .event-download {
-            text-align: center;
-            margin-top: 24px;
+        .event-next { margin-top: 10px; font-size: 0.95rem; color: #b5bdcb; }
+
+        /* 開催内容 */
+        .event-badge {
+            display: inline-block;
+            padding: 0.35em 1.1em;
+            border: 1px solid var(--color-primary);
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--color-primary);
         }
-        .event-download a {
+        .event-name {
+            margin: 14px 0 18px;
+            font-size: clamp(1.25rem, 3vw, 1.75rem);
+            line-height: 1.4;
+        }
+        .event-facts {
+            border: 1px solid var(--c-gold-soft);
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(13, 13, 28, 0.6);
+        }
+        .event-facts > div {
+            display: grid;
+            grid-template-columns: 130px 1fr;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .event-facts > div:last-child { border-bottom: none; }
+        .event-facts dt {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            background: rgba(212, 160, 23, 0.08);
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cbbb96;
+        }
+        .event-facts dd { padding: 16px 20px; font-size: 0.95rem; }
+        .event-facts a, .event-shop a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
+
+        /* チラシ */
+        .event-flyer-title { margin: clamp(36px, 5vw, 56px) 0 16px; font-size: 1.15rem; }
+        .event-flyers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: clamp(16px, 2.4vw, 28px);
+        }
+        .event-flyers a { display: block; }
+        .event-flyers img {
+            width: 100%;
+            border-radius: 4px;
+            /* 金縁フレーム(サイト共通プリミティブ) */
+            border: 1px solid var(--c-gold);
+            box-shadow:
+                0 0 0 3px rgba(20, 16, 9, 0.9),
+                0 0 0 4px var(--c-gold-soft),
+                0 26px 64px -30px rgba(0, 0, 0, 0.95);
+        }
+        .event-flyers figcaption { margin-top: 12px; font-size: 0.82rem; color: #b5bdcb; text-align: center; }
+
+        .event-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 28px;
+        }
+        .event-actions a {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
-            padding: 12px 28px;
+            min-height: 48px;
+            padding: 10px 28px;
             border: 1px solid var(--color-primary);
-            background: transparent;
-            color: var(--color-primary);
-            font-family: var(--font-display);
-            font-size: 0.78rem;
-            letter-spacing: 0.14em;
-            font-weight: 500;
-            text-decoration: none;
             border-radius: 999px;
+            color: var(--color-primary);
+            font-size: 0.9rem;
+            font-weight: 700;
             transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
         }
-        .event-download a:hover {
+        .event-actions a:hover,
+        .event-actions a.is-main {
             background: var(--color-primary);
             color: #0a0a0f;
-            box-shadow: 0 0 28px -8px var(--color-primary);
+        }
+        .event-actions a:hover { box-shadow: 0 0 28px -8px var(--color-primary); }
+        .event-shop { margin-top: 18px; text-align: center; font-size: 0.9rem; color: #b5bdcb; }
+        .event-shop a { display: inline-block; padding: 10px 4px; }
+
+        /* 相談 */
+        .event-consult {
+            padding: clamp(48px, 8vw, 80px) 0 clamp(60px, 9vw, 100px);
+            border-top: 1px solid var(--c-gold-line);
+            text-align: center;
+        }
+        .event-consult h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); margin-bottom: 10px; }
+        .event-consult p:not(.page-label) { color: #b5bdcb; }
+
+        /* 上部メニューの押せる範囲 */
+        .btn-contact { display: inline-flex; align-items: center; min-height: 44px; }
+        .nav-contact .phone { min-height: 44px; align-items: center; }
+        @media (min-width: 1025px) { .nav-contact .phone { display: inline-flex; } }
+        .hamburger { padding: 14px 10px; margin: -14px -10px; }
+
+        @media (max-width: 640px) {
+            .event-flyers { grid-template-columns: 1fr; }
+            .event-facts > div { grid-template-columns: 88px 1fr; }
+            .event-facts dt, .event-facts dd { padding: 14px; }
+        }
+        @media (max-width: 480px) {
+            .logo { gap: 8px; font-size: 1.05rem; letter-spacing: 0.06em; }
+            .nav-contact { margin-left: auto; margin-right: 18px; }
+            .btn-contact { padding: 10px 16px; letter-spacing: 0.1em; }
         }
     </style>
 <!-- 計測。GTM ID が content/site.config.json に入るまで GTM は読み込まれない -->
@@ -112,13 +183,13 @@
                 <span class="logo-text">CUCUL FM</span>
             </a>
             <ul class="nav-menu">
-                <li><a href="../index.html#business">事業内容</a></li>
-                <li><a href="../index.html#about">About</a></li>
-                <li><a href="../index.html#contact">お問い合わせ</a></li>
+                <li><a href="/#business">事業内容</a></li>
+                <li><a href="/#about">About</a></li>
+                <li><a href="/#contact" data-ga-event="click_consultation_cta">お問い合わせ</a></li>
             </ul>
             <div class="nav-contact">
-                <span class="phone">090-6262-3842</span>
-                <a href="../index.html#contact" class="btn-contact">CONTACT</a>
+                <a href="tel:09062623842" class="phone" data-ga-event="click_phone">090-6262-3842</a>
+                <a href="/#contact" class="btn-contact" data-ga-event="click_consultation_cta">CONTACT</a>
             </div>
             <div class="hamburger">
                 <span></span>
@@ -128,25 +199,66 @@
         </div>
     </nav>
 
-    <!-- イベント告知ページ -->
+    <!-- 開催したイベント。内容はチラシ（documents/v3_0419_PRcucul.pdf）に書かれている事だけを載せる -->
     <section class="event-page">
         <div class="container">
-            <div class="event-header">
-                <p class="page-label">EVENT</p>
-                <h1>イベント告知・PR資料</h1>
+            <div class="event-inner">
+                <div class="event-header">
+                    <p class="page-label">EVENT</p>
+                    <h1>開催したイベント</h1>
+                    <p class="event-next">現在、次回の予定はありません。</p>
+                </div>
+
+                <span class="event-badge">開催終了</span>
+                <h2 class="event-name">CUCUL DOG DAY in 黒保根芝生広場</h2>
+                <dl class="event-facts">
+                    <div><dt>開催日</dt><dd>2026年4月19日（日曜）10:30〜</dd></div>
+                    <div><dt>会場</dt><dd>黒保根芝生広場<br>水沼駅・くろほね大橋の近く（地図はチラシの2枚目）</dd></div>
+                    <div><dt>内容</dt><dd>メインイベント「ワンちゃん運動会！三種目」<br>だるまさんが転んだ／障害物競走／よーいドン</dd></div>
+                    <div><dt>参加費</dt><dd>500円（来場者プレゼントあり）</dd></div>
+                    <div><dt>注意</dt><dd>リード必着</dd></div>
+                    <div><dt>開催者</dt><dd>for all dogs CUCUL（ククルFMとは別の事業者が運営する協力店）</dd></div>
+                </dl>
+
+                <h2 class="event-flyer-title">当日のチラシ</h2>
+                <div class="event-flyers">
+                    <figure>
+                        <a href="/images/event/flyer-0419-1.webp">
+                            <img src="/images/event/flyer-0419-1.webp" width="1200" height="1704" alt="CUCUL DOG DAY のチラシの表面。桜の木と、犬の遊具で遊ぶ犬たちの絵。黒保根芝生広場、2026年4月19日開催。">
+                        </a>
+                        <figcaption>1枚目（押すと大きく表示）</figcaption>
+                    </figure>
+                    <figure>
+                        <a href="/images/event/flyer-0419-2.webp">
+                            <img src="/images/event/flyer-0419-2.webp" width="1200" height="1704" loading="lazy" alt="CUCUL DOG DAY のチラシの裏面。開催日時、会場の地図、ワンちゃん運動会の三種目、参加費500円の案内。">
+                        </a>
+                        <figcaption>2枚目（押すと大きく表示）</figcaption>
+                    </figure>
+                </div>
+                <div class="event-actions">
+                    <a href="/documents/v3_0419_PRcucul.pdf" download="CUCUL_DOG_DAY_20260419.pdf">
+                        チラシをダウンロード（PDF・5.1MB）
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </a>
+                </div>
+                <p class="event-shop">このイベントについてのお問い合わせは、開催者へ<br>for all dogs CUCUL　<a href="tel:0277541311">0277-54-1311</a></p>
             </div>
-            <div class="event-pdf-container">
-                <iframe src="../documents/v3_0419_PRcucul.pdf" title="CUCUL FM PR資料"></iframe>
-            </div>
-            <div class="event-download">
-                <a href="../documents/v3_0419_PRcucul.pdf" download="CUCUL_FM_PR資料.pdf">
-                    PDFをダウンロード
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="7 10 12 15 17 10"/>
-                        <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                </a>
+        </div>
+    </section>
+
+    <!-- 相談への入口 -->
+    <section class="event-consult">
+        <div class="container">
+            <p class="page-label">CONTACT</p>
+            <h2>ククルFMへのご相談</h2>
+            <p>建設・下水道調査・Web・AI・ペットの床などのご相談を受け付けています</p>
+            <div class="event-actions">
+                <a class="is-main" href="/#contact" data-ga-event="click_consultation_cta">相談する</a>
+                <a href="tel:09062623842" data-ga-event="click_phone">電話 090-6262-3842</a>
             </div>
         </div>
     </section>

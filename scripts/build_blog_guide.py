@@ -6,11 +6,12 @@ CUCUL FM Blog Builder — 解説記事テンプレート（blog/ai-guide/）
 Source of truth: blog/ai-guide/*.md（build_blog.py と同じ見出しブロック形式）
 Output (public):  同じ場所の .html
 
-既存記事（blog/inspection・blog/dog）は build_blog.py のまま変えない。
+既存記事（blog/inspection・blog/dog）は build_blog.py で出力する。
 このスクリプトは、長い解説記事向けに以下を足した別テンプレートを出力する。
   - 目次（デスクトップは右の追従サイドバー、900px以下は本文前の折りたたみ）
   - 見出し番号、図とキャプション（figure / figcaption）、横スクロールできる表
   - 記事末の相談導線、関連記事カード、パンくず（表示 + BreadcrumbList）
+画像は同じ場所に .webp があればそちらを <img> に使う（og:image などは .png のまま）。
 デザインの根拠は docs/redesign/10-blog-guide-ui.md。
 
 外部依存なし。実行: python3 scripts/build_blog_guide.py blog/ai-guide/<slug>.md ...
@@ -21,7 +22,6 @@ from __future__ import annotations
 import html as _html
 import json
 import re
-import struct
 import sys
 from pathlib import Path
 
@@ -29,57 +29,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_blog as bb  # noqa: E402
 
 ROOT = bb.ROOT
-SITE = "https://cucul-fm.com"
+SITE = bb.SITE
 CATEGORY_LABELS = {"ai-guide": "AIツール"}
-CONTACT_HREF = "../../index.html#contact"
-REFERENCE_HTML = ROOT / "blog" / "inspection" / "sewer-camera-methods.html"
+CONTACT_HREF = "/?from=ai-guide#contact"  # 目次の下の「相談する」。記事末のリンクは各 .md にある（同じ行き先にする）
+
+# 公開URL・画像の大きさ・WebP への差し替え・共通の <head> は build_blog.py と同じものを使う
+image_size = bb.image_size
+img_attrs = bb.img_attrs
+prefer_webp = bb.prefer_webp
+site_url = bb.site_url
+absolute_asset = bb.absolute_asset
+head_shared_blocks = bb.head_shared_blocks
 
 
 def esc(s: str) -> str:
     return _html.escape(s, quote=True)
-
-
-def png_size(path: Path):
-    """PNG/JPEG の幅・高さ（標準ライブラリのみ）。読めなければ None。"""
-    try:
-        data = path.read_bytes()
-    except OSError:
-        return None
-    if data[:8] == b"\x89PNG\r\n\x1a\n":
-        w, h = struct.unpack(">II", data[16:24])
-        return w, h
-    if data[:2] == b"\xff\xd8":
-        i = 2
-        while i < len(data):
-            if data[i] != 0xFF:
-                i += 1
-                continue
-            marker = data[i + 1]
-            if marker in (0xC0, 0xC1, 0xC2):
-                h, w = struct.unpack(">HH", data[i + 5:i + 9])
-                return w, h
-            seg = struct.unpack(">H", data[i + 2:i + 4])[0]
-            i += 2 + seg
-    return None
-
-
-def img_attrs(src: str, md_dir: Path) -> str:
-    size = png_size((md_dir / src).resolve())
-    return f' width="{size[0]}" height="{size[1]}"' if size else ""
-
-
-def site_url(rel_path: Path) -> str:
-    """ページの公開URL。本番（Netlify の Pretty URLs）に合わせて .html を外す。"""
-    rel = rel_path.relative_to(ROOT).as_posix()
-    if rel.endswith("/index.html"):
-        rel = rel[: -len("index.html")]
-    elif rel.endswith(".html"):
-        rel = rel[: -len(".html")]
-    return SITE + "/" + rel
-
-
-def absolute_asset(src: str, md_dir: Path) -> str:
-    return SITE + "/" + (md_dir / src).resolve().relative_to(ROOT).as_posix()
 
 
 # ---------------------------------------------------------------- body transforms
@@ -92,10 +56,10 @@ def to_figures(body: str, md_dir: Path) -> str:
     )
 
     def repl(m):
-        src, alt, cap = m.group(1), m.group(2), m.group(3)
+        src, alt, cap = prefer_webp(_html.unescape(m.group(1)), md_dir), m.group(2), m.group(3)
         fig = (
             f'<figure class="g-figure">'
-            f'<img src="{src}" alt="{alt}" loading="lazy" decoding="async"{img_attrs(_html.unescape(src), md_dir)}>'
+            f'<img src="{esc(src)}" alt="{alt}" loading="lazy" decoding="async"{img_attrs(src, md_dir)}>'
         )
         if cap:
             fig += f"<figcaption>{cap}</figcaption>"
@@ -167,13 +131,6 @@ def related_label(href: str) -> str:
 
 # ---------------------------------------------------------------- page
 
-def head_shared_blocks():
-    ref = REFERENCE_HTML.read_text(encoding="utf-8")
-    icons = re.search(r'(  <link rel="icon" href="/favicon\.ico".*?<meta name="theme-color"[^>]*>\n)', ref, re.S).group(1)
-    analytics = re.search(r"(<!-- 計測。.*?<!-- END:analytics -->\n)", ref, re.S).group(1)
-    return icons, analytics
-
-
 def read_updated(md_path: Path):
     """見出しブロック（最初の --- まで）の **更新日** を読む。なければ ("", None)。"""
     for ln in md_path.read_text(encoding="utf-8").splitlines():
@@ -207,10 +164,11 @@ def render(md_path: Path) -> str:
     if a.hero_image:
         src, alt = a.hero_image
         og_img = absolute_asset(src, md_dir)
-        og_size = png_size((md_dir / src).resolve())
+        og_size = image_size(bb.local_path(src, md_dir))
+        shown = prefer_webp(src, md_dir)
         hero_html = (
-            f'<figure class="g-hero"><img src="{esc(src)}" alt="{esc(alt)}" '
-            f'fetchpriority="high" decoding="async"{img_attrs(src, md_dir)}></figure>'
+            f'<figure class="g-hero"><img src="{esc(shown)}" alt="{esc(alt)}" '
+            f'fetchpriority="high" decoding="async"{img_attrs(shown, md_dir)}></figure>'
         )
 
     updated_html = (

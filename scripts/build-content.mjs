@@ -206,6 +206,7 @@ export const validate = (c) => {
     ['config.company.legalName', c.config?.company?.legalName],
     ['config.nav.items', c.config?.nav?.items],
     ['config.contact.subjects', c.config?.contact?.subjects],
+    ['config.contact.contexts', c.config?.contact?.contexts],
     ['config.services', c.config?.services],
     ['config.pages', c.config?.pages && Object.keys(c.config.pages).filter((k) => !k.startsWith('_'))],
     ['pillars.pillars', c.pillars?.pillars],
@@ -256,6 +257,50 @@ export const validate = (c) => {
   }
   for (const k of ['required', 'requiredSelect', 'requiredCheck', 'email', 'submitting', 'success', 'failure']) {
     if (isBlank(c.config.contact.errors && c.config.contact.errors[k])) errors.push(`contact.errors.${k} が空です`);
+  }
+
+  // --- 相談元ごとのフォーム文面（/?from=キー#contact。form-handler.js が読む） ---
+  for (const [key, x] of Object.entries(c.config.contact.contexts)) {
+    const at = `contact.contexts["${key}"]`;
+    if (!/^[a-z][a-z0-9-]*$/.test(key)) errors.push(`${at} のキーは英小文字・数字・ハイフンにしてください（URL の from= に使います）`);
+    if (!x || typeof x !== 'object' || Array.isArray(x)) { errors.push(`${at} はオブジェクトにしてください`); continue; }
+    for (const f of ['label', 'subject', 'messagePlaceholder']) {
+      if (typeof x[f] !== 'string' || isBlank(x[f])) errors.push(`${at}.${f} が空か、文字列ではありません`);
+    }
+    if (!isBlank(x.subject) && !c.config.contact.subjects.includes(x.subject)) {
+      errors.push(`${at}.subject が contact.subjects にありません: ${x.subject}`);
+    }
+    if (typeof x.path !== 'string' || !/^\/(?:[a-z0-9-]+\/)+$/.test(x.path)) errors.push(`${at}.path は "/services/…/" の形にしてください: ${x.path}`);
+    const lines = (v) => Array.isArray(v) && v.length > 0 && v.every((l) => typeof l === 'string' && !isBlank(l));
+    if (!lines(x.heading) || x.heading.length !== 2) errors.push(`${at}.heading は2行（空でない文字列2件の配列）にしてください`);
+    if (!Array.isArray(x.body) || x.body.length === 0 || !x.body.every(lines)) {
+      errors.push(`${at}.body は「段落（行の配列）」の配列にしてください。空の段落・空の行は置けません`);
+    }
+    // 店（協力店）の電話ボタン。すぐ下に会社の CALL ボタンが続くので、会社側の説明（callNote）と必ず組で書く
+    if (x.shopTel !== undefined) {
+      const { label, href } = x.shopTel || {};
+      if (typeof label !== 'string' || isBlank(label)) errors.push(`${at}.shopTel.label が空か、文字列ではありません`);
+      if (typeof href !== 'string' || !/^tel:[0-9]+$/.test(href)) {
+        errors.push(`${at}.shopTel.href は "tel:" と数字だけにしてください: ${href}`);
+      } else if (String(label).replace(/[^0-9]/g, '') !== href.slice(4)) {
+        errors.push(`${at}.shopTel の label と href の番号が違います: ${label} / ${href}`);
+      }
+    }
+    if ((x.shopTel === undefined) !== (x.callNote === undefined)) {
+      errors.push(`${at} の shopTel と callNote は両方書くか、両方とも書かないでください（電話が2つ並び、どちらの番号か分からなくなる）`);
+    } else if (x.callNote !== undefined && (typeof x.callNote !== 'string' || isBlank(x.callNote))) {
+      errors.push(`${at}.callNote が空か、文字列ではありません`);
+    }
+  }
+
+  // --- 会社の電話番号（表示・リンク・構造化データで3つの書き方を持つ） ---
+  const { tel, telHref, telInternational } = c.config.company;
+  if (!isBlank(tel)) {
+    const digits = tel.replace(/[^0-9]/g, '');
+    if (telHref !== `tel:${digits}`) errors.push(`company.telHref が company.tel と違う番号です: ${telHref}（正: tel:${digits}）`);
+    if (String(telInternational).replace(/[^0-9]/g, '') !== `81${digits.replace(/^0/, '')}`) {
+      errors.push(`company.telInternational が company.tel と違う番号です: ${telInternational}`);
+    }
   }
 
   // --- 計測 ID は生成タグへそのまま埋め込むので、書式を確かめてから通す ---
@@ -785,15 +830,19 @@ const renderServices = (c) => [
   '</ul>',
 ];
 
-/* ---- 会社概要テーブル（/about/ 用。空欄の項目は行ごと出力しない） ---- */
-const renderCompanySpec = (c) => {
-  const co = c.config.company;
-  const a = co.address;
-  const addrLines = [
+/** 画面に出す住所（郵便番号・番地・建物の行） */
+const addressLines = (c) => {
+  const a = c.config.company.address;
+  return [
     a.postalCode ? `〒${a.postalCode}` : '',
     `${a.addressRegion}${a.addressLocality}${a.streetAddress}`,
     a.building,
   ].filter(Boolean);
+};
+
+/* ---- 会社概要テーブル（/about/ 用。空欄の項目は行ごと出力しない） ---- */
+const renderCompanySpec = (c) => {
+  const co = c.config.company;
   // 「未確定（空文字）」だけでなく「キーごと存在しない」場合も行を出さない。
   // 生の値で空判定してから整形するので、undefined が文字列 "undefined" として出ることはない。
   const rows = [
@@ -802,7 +851,7 @@ const renderCompanySpec = (c) => {
     ['代表者', co.representative, esc],
     ['設立年月日', co.foundingDate, esc],
     ['法人番号', co.corporateNumber, esc],
-    ['所在地', addrLines, (v) => v.map(esc).join('<br>')],
+    ['所在地', addressLines(c), (v) => v.map(esc).join('<br>')],
     ['電話番号', co.tel, (v) => `<a href="${esc(co.telHref)}" data-ga-event="click_phone">${esc(v)}</a>`],
     ['メールアドレス', co.email, (v) => `<a href="mailto:${esc(v)}" data-ga-event="click_email">${esc(v)}</a>`],
     ['営業時間', co.businessHours, esc],
@@ -813,6 +862,17 @@ const renderCompanySpec = (c) => {
     '<dl class="spec-table">',
     ...rows.map(([k, v, fmt]) => `  <div class="spec-row"><dt>${esc(k)}</dt><dd>${fmt(v)}</dd></div>`),
     '</dl>',
+  ];
+};
+
+/* ---- 電話・所在地の2行（/services/inspection/ ・/services/construction/ の上部） ----
+   <dl class="spec-table spec-table--contact"> の中に置く。住所の数字は、本文に合わせて半角で出す */
+const halfWidth = (s) => String(s).normalize('NFKC').replace(/\u2212/g, '-');
+const renderCompanyContact = (c) => {
+  const co = c.config.company;
+  return [
+    `<div class="spec-row"><dt>電話</dt><dd><a href="${esc(co.telHref)}" data-ga-event="click_phone">${esc(co.tel)}</a></dd></div>`,
+    `<div class="spec-row"><dt>所在地</dt><dd>${addressLines(c).map((l) => `<span class="phrase">${esc(halfWidth(l))}</span>`).join(' ')}</dd></div>`,
   ];
 };
 
@@ -885,7 +945,7 @@ const renderContactFields = (c) => {
   });
 };
 
-/* ---- form-handler.js が読む設定（フォーム名・honeypot 名・画面に出す文言） ----
+/* ---- form-handler.js が読む設定（フォーム名・honeypot 名・画面に出す文言・相談元ごとの文面） ----
    .js は build-content の対象外なので、設定は HTML 側に JSON で置いて渡す。
    これで文言も site.config.json 側の一元管理に乗る。 */
 const renderContactConfig = (c) => {
@@ -894,6 +954,7 @@ const renderContactConfig = (c) => {
     formName: ct.formName,
     honeypot: ct.honeypot,
     messages: ct.errors,
+    contexts: ct.contexts,
   }, null, 2).replace(/</g, '\\u003c');   // </script> で脱出されないように
   return [
     '<script type="application/json" id="contact-config">',
@@ -980,11 +1041,39 @@ const renderContactCopy = (c) => {
   ];
 };
 
+/** 構造化データに書く会社の住所 */
+const postalAddress = (c) => {
+  const a = c.config.company.address;
+  return {
+    '@type': 'PostalAddress',
+    streetAddress: [a.streetAddress, a.building].filter(Boolean).join(' '),
+    addressLocality: a.addressLocality,
+    addressRegion: a.addressRegion,
+    postalCode: a.postalCode,
+    addressCountry: a.addressCountry,
+  };
+};
+
+/* ---- JSON-LD: 会社の電話・所在地（company-contact と対） ----
+   事業ページの Service は手書きで、提供者を @id で指すだけにしてある。その会社の電話と所在地をここで出す */
+const renderJsonLdCompanyContact = (c) => {
+  const co = c.config.company;
+  const site = c.config.site;
+  return jsonLdScript({
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${site.url}/#organization`,
+    name: co.legalName,
+    url: `${site.url}/`,
+    telephone: co.telInternational,
+    address: postalAddress(c),
+  });
+};
+
 /* ---- JSON-LD: WebSite + Organization ---- */
 const renderJsonLdOrganization = (c) => {
   const co = c.config.company;
   const site = c.config.site;
-  const a = co.address;
   const orgId = `${site.url}/#organization`;
   return jsonLdScript({
     '@context': 'https://schema.org',
@@ -1008,14 +1097,7 @@ const renderJsonLdOrganization = (c) => {
         description: c.config.entity.businessDefinition.join(''),
         foundingDate: co.foundingDate,
         taxID: co.corporateNumber,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: [a.streetAddress, a.building].filter(Boolean).join(' '),
-          addressLocality: a.addressLocality,
-          addressRegion: a.addressRegion,
-          postalCode: a.postalCode,
-          addressCountry: a.addressCountry,
-        },
+        address: postalAddress(c),
         telephone: co.telInternational,
         email: co.email,
         contactPoint: [{
@@ -1111,13 +1193,15 @@ const RENDERERS = {
   'article-meta': { desc: '記事の著者・公開日・最終更新日（jsonld-article と対）', render: renderArticleMeta },
   'article-related': { desc: '記事の関連記事リンク', render: renderArticleRelated },
   'company-spec': { desc: '会社概要テーブル（空欄項目は出力しない）', render: renderCompanySpec },
+  'company-contact': { desc: '会社の電話・所在地の2行（下水道・建設ページの上部。jsonld-company-contact と対）', render: renderCompanyContact },
   'contact-copy': { desc: '問い合わせセクションの見出し・本文', render: renderContactCopy },
   'contact-subjects': { desc: 'ご相談の種類 <option> 群', render: renderContactSubjects },
   'contact-fields': { desc: '問い合わせフォームの入力項目9つ（contact.fields から生成）', render: renderContactFields },
-  'contact-config': { desc: 'form-handler.js が読む設定JSON（フォーム名・honeypot・文言）', render: renderContactConfig },
+  'contact-config': { desc: 'form-handler.js が読む設定JSON（フォーム名・honeypot・文言・相談元ごとの文面）', render: renderContactConfig },
   'analytics': { desc: '計測タグ（dataLayer + GTM + /js/analytics.js）。</head> 直前に置く', render: renderAnalytics },
   'breadcrumb': { desc: 'パンくず（pages[相対パス].breadcrumb から生成）', render: renderBreadcrumb },
   'jsonld-organization': { desc: 'JSON-LD: WebSite + Organization（index.html の既存ブロックを囲んで置き換える）', render: renderJsonLdOrganization },
+  'jsonld-company-contact': { desc: 'JSON-LD: Organization の電話・所在地（下水道・建設ページ用）', render: renderJsonLdCompanyContact },
   'jsonld-webpage': { desc: 'JSON-LD: WebPage（site.config.json の pages[相対パス] から生成）', render: renderJsonLdWebPage },
   'jsonld-services': { desc: 'JSON-LD: Service 8件', render: renderJsonLdServices },
   'jsonld-service-fde': { desc: 'JSON-LD: Service（FDE・AI実装支援の1件。/fde/ 用）', render: renderJsonLdServiceFde },
@@ -1185,6 +1269,7 @@ const LD_PAIRS = {
   'jsonld-faq-fde': 'faq-fde',
   'jsonld-services': 'services',
   'jsonld-service-fde': 'service-fde',
+  'jsonld-company-contact': 'company-contact',
   'jsonld-article': 'article-meta',
   'jsonld-breadcrumb': 'breadcrumb',
 };

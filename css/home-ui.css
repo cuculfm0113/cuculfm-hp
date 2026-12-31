@@ -26,7 +26,7 @@ html { scroll-padding-top: 88px; }
   font-size: 11px; letter-spacing: .18em; color: var(--ui-muted); line-height: 1.8; margin-bottom: 12px;
 }
 #business,#challenges,#roadmap,#usecases,#news,#about,#faq { position: relative; padding-bottom: var(--ui-section); }
-:is(.btn-stm,.btn-fde,.btn-roadmap,.btn-call,.btn-submit) {
+:is(.btn-stm,.btn-fde,.btn-roadmap,.btn-call,.btn-shop-tel,.btn-submit) {
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
   min-height: 52px; padding: 14px 24px; border: 1px solid var(--ui-muted); border-radius: var(--ui-pill);
   background: var(--ui-muted); color: #000510; font-family: var(--font-body); font-size: 14px; font-weight: 700;
@@ -34,11 +34,11 @@ html { scroll-padding-top: 88px; }
   transition: background-color var(--ui-fast), color var(--ui-fast), border-color var(--ui-fast), translate var(--ui-fast);
 }
 :is(.btn-stm,.btn-fde,.btn-roadmap)::after { content: '↗'; font-size: 19px; font-weight: 400; }
-:is(.btn-stm,.btn-fde,.btn-roadmap,.btn-call,.btn-submit):hover { background: var(--ui-text); border-color: var(--ui-text); translate: 0 -2px; }
-.btn-stm--ghost,.btn-call { background: rgba(255,253,232,.025); border-color: var(--ui-line); color: var(--ui-text); }
-.btn-stm--ghost:hover,.btn-call:hover { background: var(--ui-surface-raised); border-color: var(--ui-muted); color: var(--ui-muted); }
+:is(.btn-stm,.btn-fde,.btn-roadmap,.btn-call,.btn-shop-tel,.btn-submit):hover { background: var(--ui-text); border-color: var(--ui-text); translate: 0 -2px; }
+.btn-stm--ghost,.btn-call,.btn-shop-tel { background: rgba(255,253,232,.025); border-color: var(--ui-line); color: var(--ui-text); }
+.btn-stm--ghost:hover,.btn-call:hover,.btn-shop-tel:hover { background: var(--ui-surface-raised); border-color: var(--ui-muted); color: var(--ui-muted); }
 .btn-fde,.btn-roadmap { width: fit-content; max-width: 100%; margin-top: 32px; }
-:is(.btn-stm,.btn-fde,.btn-roadmap,.btn-call,.btn-submit,.gnav-link,.gnav-cta,.pillar-links a):focus-visible { outline: 2px solid var(--ui-muted); outline-offset: 5px; }
+:is(.btn-stm,.btn-fde,.btn-roadmap,.btn-call,.btn-shop-tel,.btn-submit,.gnav-link,.gnav-cta,.pillar-links a):focus-visible { outline: 2px solid var(--ui-muted); outline-offset: 5px; }
 
 /* A compact navigation with a distinct primary action. */
 .gnav {
@@ -251,6 +251,10 @@ html[data-theme="red"] .gnav { background: rgba(22,2,8,.93); }
 .ct-body { font-size: 16px; line-height: 2.1; color: var(--ui-muted); margin-top: 26px; }
 .btn-call { margin-top: 28px; font-size: 14px; }
 .btn-call svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+/* Two phone numbers (/?from=dog only): the shop's button sits under its paragraph, the company's under this note. */
+.btn-shop-tel { margin-top: 16px; }
+.ct-call-note { font-size: 16px; line-height: 2.1; color: var(--ui-muted); margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--ui-line); }
+.ct-call-note + .btn-call { margin-top: 16px; }
 .ct-form-box { padding: 32px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-glass); box-shadow: var(--ui-edge); }
 .form-title { color: var(--ui-text); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .contact-form { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -286,20 +290,21 @@ html[data-theme="red"] .gnav { background: rgba(22,2,8,.93); }
 .foot-col--brand { grid-column: auto; }
 
 /* Footer and INDEX complete the navigation without competing with the scene. */
-.site-footer { border-top: 1px solid var(--ui-line); padding-block: 64px 32px; background: var(--ui-bg); }
+/* main の外にあるので、固定背景 .theme-layer（z-index 0）より上に自分で出る。 */
+.site-footer { position: relative; z-index: 2; border-top: 1px solid var(--ui-line); padding-block: 64px 32px; background: var(--ui-bg); }
 .foot-in { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 40px; }
 .foot-mark { color: var(--ui-text); font: 42px var(--font-heading); }
 .foot-addr { color: var(--ui-muted); font-size: 14px; line-height: 2; margin-top: 24px; }
 .foot-tel { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; color: var(--ui-text); font: 14px var(--font-display); }
 .foot-tel svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
-.foot-col h3 { padding-bottom: 18px; border-bottom: 1px solid var(--ui-line); margin-bottom: 12px; color: var(--ui-muted); font: 11px var(--font-display); letter-spacing: .15em; text-transform: uppercase; }
+.foot-col h3 { padding-bottom: 18px; border-bottom: 1px solid var(--ui-line); margin-bottom: 12px; color: var(--ui-muted); font: 12px var(--font-display); letter-spacing: .15em; text-transform: uppercase; }
 .foot-list a { display: inline-flex; flex-wrap: wrap; gap: 5px 12px; align-items: center; min-height: 44px; padding-block: 7px; color: var(--ui-body); font-size: 14px; }
 .foot-list .en { display: none; }
 .foot-list a:hover,.foot-tel:hover { color: var(--ui-muted); }
 .foot-sns { display: flex; gap: 10px; margin-top: 12px; }
 .foot-sns a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ui-line); border-radius: 50%; color: var(--ui-muted); }
 .foot-sns svg { width: 17px; height: 17px; }
-.foot-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 40px; padding-top: 24px; font-size: 11px; color: var(--ui-muted); }
+.foot-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 40px; padding-top: 24px; font-size: 12px; color: var(--ui-muted); }
 .idx { background: rgba(0,5,16,.97); }
 .idx-close { min-height: 44px; }
 .idx-item { min-height: 52px; }

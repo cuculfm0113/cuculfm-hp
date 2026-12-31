@@ -277,19 +277,19 @@ style で常時表示に倒す。
 ```
 ┌──────────────────────────────────────────────────────────┐
 │ NEWS & INFO                                               │
-│ BULLETIN BOARD  lead: 記事・採用・イベント・子犬情報。…   │
+│ BULLETIN BOARD  lead: 記事・採用・開催したイベント・…     │
 │ ┌────────┐┌────────┐┌────────┐┌────────┐                 │
 │ │01      ││02      ││03      ││04      │                 │
 │ │ARTICLES││RECRUIT ││EVENT   ││PUPPIES │                 │
-│ │記事一覧 ││求人募集中││イベント ││子犬紹介 │                │
+│ │記事一覧 ││求人募集中││開催した…││協力店の…│                │
 │ └────────┘└────────┘└────────┘└────────┘                 │
 └──────────────────────────────────────────────────────────┘
 ```
 
 | 項目 | 実装 |
 |---|---|
-| 要素 | `section#news`。eyebrow「NEWS & INFO」、h2 `#news-title` 「BULLETIN <em>BOARD</em>」、lead「記事・採用・イベント・子犬情報。ククルFMの「いま」を掲示板から。」 |
-| カード | `.news-card` × 4（**直書き**）。01 ARTICLES「記事一覧」→ `/articles/` / 02 RECRUIT「好きを仕事に変えよう。求人募集中」→ `/recruit/` / 03 EVENT「イベント」→ `/event/` / 04 PUPPIES「当店で生まれた子犬たちをご紹介」→ `/services/dog/#puppies` |
+| 要素 | `section#news`。eyebrow「NEWS & INFO」、h2 `#news-title` 「BULLETIN <em>BOARD</em>」、lead「記事・採用・開催したイベント・協力店の子犬情報を掲載しています。」 |
+| カード | `.news-card` × 4（**直書き**）。01 ARTICLES「記事一覧」→ `/articles/` / 02 RECRUIT「好きを仕事に変えよう。求人募集中」→ `/recruit/` / 03 EVENT「開催したイベント」→ `/event/`（次の予定が決まるまでこの表記）/ 04 PUPPIES「協力店 for all dogs CUCUL の子犬情報」（店は別の事業者。自社の子犬のように書かない）→ `/services/dog/#puppies` |
 | データ | マーカーなし |
 | CTA | なし（通常リンク） |
 
@@ -359,11 +359,11 @@ style で常時表示に倒す。
 | 項目 | 実装 |
 |---|---|
 | 要素 | `section#contact`。eyebrow「CONTACT」、h2 `#ct-title` 「GET IN <em>TOUCH</em>」 |
-| 見出し | マーカー `contact-copy`: `.ct-heading` 「困りごとが整理できていなくても、ご相談ください。」+ 本文2段落 ← `site.config.json` の `contact.heading` / `contact.body` |
+| 見出し | マーカー `contact-copy`: `.ct-heading` 「困りごとが整理できていなくても、ご相談ください。」+ 本文2段落 ← `site.config.json` の `contact.heading` / `contact.body`。`/?from=キー#contact` で来たときは下の「相談元ごとの文面」に差し替わる |
 | 電話CTA | `.btn-call` 「CALL: 090-6262-3842」（番号はインラインマーカー `cfg:company.tel`）、`data-ga-event="click_phone"` |
-| フォーム | `#contactForm`。`name="contact"` `method="POST"` `action="/"` `data-netlify="true"` `netlify-honeypot="bot-field"` + hidden `form-name=contact` + honeypot `bot-field`。送信は `/contact/form-handler.js` が Netlify Forms へ fetch POST（mailto 方式は廃止済み。通知先は Netlify 管理画面で `info@cucul-fm.com`） |
+| フォーム | `#contactForm`。`name="contact"` `method="POST"` `action="/"` `data-netlify="true"` `netlify-honeypot="bot-field"` + hidden `form-name=contact` + hidden `source`（どのページからの相談か）+ honeypot `bot-field`。送信は `/contact/form-handler.js` が Netlify Forms へ fetch POST（mailto 方式は廃止済み。通知先は Netlify 管理画面で `info@cucul-fm.com`） |
 | 入力項目 | マーカー `contact-fields` ← `site.config.json` の `contact.fields`（下表） |
-| 設定JSON | マーカー `contact-config`: `<script type="application/json" id="contact-config">`（formName / honeypot / エラー・成功・失敗文言）。form-handler.js がこれを読む |
+| 設定JSON | マーカー `contact-config`: `<script type="application/json" id="contact-config">`（formName / honeypot / エラー・成功・失敗文言 / contexts）。form-handler.js がこれを読む |
 | 計測 | `contact_form_view` / `contact_form_start`（analytics.js）、`contact_form_submit` / `contact_form_success` / `contact_form_error`（form-handler.js）。詳細は 06-analytics.md |
 | 備考 | 下層ページの CTA が `/#contact` へ深リンクする（サービス16ページ（services/ 19ページ中、ai-tools と dog/breeds 配下の計3枚を除く）+ 記事ほか） |
 
@@ -382,7 +382,40 @@ style で常時表示に倒す。
 | 個人情報保護方針への同意 | `privacy` | checkbox（value="個人情報保護方針への同意"） | ✓ |
 
 `subject` の選択肢: 現場業務の改善 / AI活用 / Web・業務システム / データ・情報整理 /
-資料・映像制作 / 新規事業・サービス設計 / その他（← `contact.subjects`）。
+資料・映像制作 / 新規事業・サービス設計 / 下水道調査・清掃 / 建設・工事 / 犬・ペットの床 / その他
+（← `contact.subjects`。下水道・建設・犬の3件は 2026-12-31 に追加）。
+
+### 相談元ごとの文面（`/?from=キー#contact`）
+
+各ページの「相談する」は `/?from=キー#contact` でここへ来る。キーが `site.config.json` の
+`contact.contexts` にあるときだけ、`form-handler.js` が見出し・例文・`subject` の初期値・
+`message` の入力例を差し替える。**キーが無い・知らないキーのときは何も変えない**（上の標準の文面のまま）。
+
+| キー | 元のページ | `subject` の初期値 |
+|---|---|---|
+| `inspection` | `/services/inspection/` | 下水道調査・清掃 |
+| `construction` | `/services/construction/` | 建設・工事 |
+| `dog` | `/services/dog/` | 犬・ペットの床 |
+| `pet-floor` | `/services/dog/pet-floor/` | 犬・ペットの床 |
+| `web` | `/services/web/` | Web・業務システム |
+| `ai` | `/services/ai/` | Web・業務システム |
+| `ai-guide` | `/articles/`（AIの記事 `blog/ai-guide/` の相談リンク） | AI活用 |
+| `video` | `/services/video/` | 資料・映像制作 |
+| `document` | `/services/document/` | 資料・映像制作 |
+| `tools` | `/services/tools/` | その他 |
+| `recruit` | `/recruit/` | その他 |
+
+`dog` だけは電話番号が2つ並ぶ。店の案内の段落のすぐ下に、協力店へ電話するボタン
+`.btn-shop-tel`（「店に電話する 0277-54-1311」、`click_phone`）が出て、もとからある `.btn-call` の上には
+「ペットの床・事業のことは、ククルFMへ」（`.ct-call-note`）が付く。元は `contexts.dog` の `shopTel` と `callNote`。
+ほかの人に見える `.btn-call` は変わらない。
+
+hidden の `source` は通知メールに載る。
+
+- キーありで来たとき: 「調査・清掃（/services/inspection/）」の形。かっこ内は実際に「相談する」を押したページ
+  （記事から来たら記事のパス）。分からないときは元のページ
+- キーなしで、サイト内の別のページ（`/fde/` など）から来たとき: 「事業の指定なし（/fde/）」
+- 直接来たとき・直前のページが分からないとき: 静的HTMLの初期値「トップ（事業の指定なし）」のまま
 
 ## 14. footer
 

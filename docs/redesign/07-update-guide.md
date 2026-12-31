@@ -6,6 +6,9 @@
 本書「4. 文言や一覧を変更する」の末尾と [05-design-system.md](05-design-system.md)、
 改修の判断・検証手順は [09-moonlight-ui.md](09-moonlight-ui.md) を参照。
 
+毎年・数年ごとに確認すること（最低賃金、動物取扱業の登録）は「8.」、
+現場写真を載せる前の手順は「9.」にまとめた。
+
 ---
 
 ## 最初に知っておくこと: push すると本番に出る
@@ -65,6 +68,38 @@ https://cucul-fm.com/#contact から実際にテスト送信して、
 上の受信確認は2026-08-29時点の記録。2026-09のUI改修の自動テストは通信を模擬しており、
 本番Netlifyへのテスト送信やメール受信の再確認を代替するものではない。
 
+### どのページから来た相談かを分ける（`?from=キー`）
+
+各事業ページの「相談する」は `/?from=キー#contact` でトップのフォームへ送る。
+キーに合わせて、見出し・例文・ご相談の種類・入力例が切り替わる。`from` が無いとき、
+または知らないキーのときは、いつもの文面のまま。
+
+- 文面は `content/site.config.json` の `contact.contexts` にある
+  （キー: `inspection` `construction` `dog` `pet-floor` `web` `ai` `ai-guide` `video` `document` `tools` `recruit`。
+  `ai` は `/services/ai/`、`ai-guide` はAIの記事 `blog/ai-guide/` から）。
+  直したら `node scripts/build-content.mjs` で反映する
+- `subject` は `contact.subjects` にある言葉と一字一句そろえる
+- **キーを足すとき**（事業ページを増やすとき）: `contexts` にキーを足し、`path` をそのページのURLにする。
+  ページのヘッダーに `<a class="header-cta" href="/?from=キー#contact" data-ga-event="click_consultation_cta">相談する</a>`
+  を置き、`node scripts/generate-sitemap.mjs` で新しいURLを sitemap.xml へ足す。
+  テストはそのままでよい（足した文面も同じ基準で検査される）
+- **キーを消すとき**: `contexts` から消すだけでは、そのページのリンクが行き先の文面を失い、テストが失敗する。
+  ①ページの `?from=キー` を外して `/#contact` にする（ページごと消すならそのページも）→
+  ②`contexts` から消す → ③`scripts/test-build-content.mjs` の「相談元ごとのフォーム文面が必要な分そろい…」にある
+  キーの一覧と、`scripts/test-contact-form.mjs` でそのキーを使っている所からも消す
+- **店の電話ボタン**（`dog` だけ）: `shopTel`（`label` と `href`）を書くと、本文の最後の段落のすぐ下に、
+  協力店へ電話するボタンが出る。会社の CALL ボタンと番号が2つ並ぶので、`callNote`（CALL ボタンの上に出る一言）も
+  必ず書く。`href` は `tel:` と数字だけ。番号は本文には書かない（押せない番号になる）
+
+届いた通知メールでは、`source` の行が「どのページから来たか」。画面には出ない項目（hidden）で、
+`contact/form-handler.js` が入れる。中身は次の3通りで、空になることはない。
+
+| 来かた | `source` の中身 |
+|---|---|
+| `?from=キー` のリンクから | 「調査・清掃（/services/inspection/）」。かっこ内は実際に押したページ（記事から来たら記事のパス）。分からなければ `contexts` の `path` |
+| `from` は無いが、サイト内の別のページから（`/fde/` `/about/` `/insights/` `/event/` など） | 「事業の指定なし（/fde/）」。かっこ内は、トップを開く直前に見ていたページ |
+| トップに直接来た（検索・SNS・ブックマーク）、または直前のページが分からない | 「トップ（事業の指定なし）」（`index.html` に書いてある初期値） |
+
 ### UI改修後の送信動作
 
 - 入力項目・フォーム名・文言は `content/site.config.json` の `contact`、描画は
@@ -120,16 +155,77 @@ git add . && git commit -m "chore: GA4の測定IDを変更" && git push
 
 ## 3. 会社情報を更新する
 
-会社名・代表者・住所・電話番号・メール・SNS などは
-**`content/site.config.json` の1か所**にまとまっている。ここを直して同期コマンドを走らせると、
-トップの会社情報・プライバシーポリシー・構造化データ（JSON-LD）まで一度に更新される。
+会社名・代表者・住所・電話番号・メール・SNS などの元は **`content/site.config.json` の `company`**。
+ここを直して同期コマンドを走らせると、生成している所（下の表）が一度に変わる。
+ただし**手で書いてある所も残っている**ので、同期コマンドだけでは終わらない。
+
+### 電話番号・所在地を変えるとき
+
+1. `content/site.config.json` を直す
+   - 電話: `company` の `tel`・`telHref`・`telInternational` の3つと、`contact.errors.failure` の文中の番号。
+     3つの番号が食い違っていると、次の同期コマンドが止まって知らせる
+   - 所在地: `company.address` の各項目。市が変わるなら `company.serviceArea` と、
+     `content/faq-fde.json` の対応地域の答えも
+2. `node scripts/build-content.mjs`
+3. **古い**番号・住所で探して、残った所を手で直す（リポジトリの一番上で実行する）
+
+   ```bash
+   # 電話。表示（090-…）・リンク（tel:090…）・構造化データ（+81-90-…）のどれも見つかる
+   grep -rnE '90-?6262-?3842' --include='*.html' --include='*.py' --include='*.json' --exclude-dir=node_modules .
+   # 所在地
+   grep -rnE '戸塚東|333-0802|ITSUZAI' --include='*.html' --include='*.py' --include='*.json' --exclude-dir=node_modules .
+   ```
+
+4. 電話を変えたら、`scripts/build_blog.py` の `COMPANY_TEL` を直して記事を作り直す
+
+   ```bash
+   python3 scripts/build_blog.py blog/inspection/*.md
+   ```
+
+5. `docs/redesign/00-implementation-brief.md` の会社情報（所在地・TEL の行）も同じ値に直す。
+   テストがここと突き合わせている
+6. `node scripts/test-build-content.mjs`。直し忘れがあると、ページ名の一覧で出る
+
+**どこが生成で、どこが手書きか**
+
+| 場所 | 電話 | 所在地 |
+|---|---|---|
+| `services/inspection/`・`services/construction/` | 全部生成（表示・リンク・構造化データ） | 全部生成（表示・構造化データ） |
+| `index.html` | 生成: 構造化データ、CALL ボタンの番号、送信失敗の文言<br>**手**: CALL ボタンの `tel:`、「会社情報」の表、フッター、INDEX | 生成: 構造化データ<br>**手**: 「会社情報」の表、フッター、INDEX、地図の埋め込み |
+| `about/index.html` | 生成: 会社概要の表、構造化データ、下の案内の番号<br>**手**: 下の案内の `tel:` | 全部生成 |
+| `privacy/index.html` | 生成: 番号<br>**手**: `tel:`（2か所） | 全部生成 |
+| `fde/index.html`・`insights/`（一覧と記事8本） | 生成: 番号<br>**手**: `tel:` | 載せていない |
+| `event/index.html` | **手**（ヘッダーと下の案内） | 載せていない |
+| `recruit/index.html` | **手**（上と下のボタン） | **手**（募集主・勤務地・フッター） |
+| `articles/index.html`・`404.html` | **手** | **手** |
+| `services/ai-tools/index.html`（掲載停止中） | **手** | 載せていない |
+| `blog/inspection/` の記事 | `scripts/build_blog.py` の `COMPANY_TEL` を直して作り直す | 載せていない |
+
+- 市が変わるときは、下水道・建設・採用ページの題名・説明文・見出しにある「埼玉県川口市」と、
+  「対応地域」の文、採用ページの勤務地「川口」も手で直す（番地で探しても見つからない）
+- `company.email` も同じ形。番号と同じく表示は生成、`mailto:` は手書き（`fde` `about` `privacy` `insights`）
+- トップの「会社情報」の表（会社名・代表者・経歴・事業内容）は手書き。`/about/` の表は生成
+
+### 協力店（for all dogs CUCUL）の電話が変わったとき
+
+会社とは別の番号なので、config の `company` には無い。
+
+1. `content/site.config.json` の `contact.contexts` → `dog` → `shopTel`（`label` と `href` の両方）
+2. `scripts/build_blog.py` の `SHOP_TEL` と、`blog/dog/*.md` の本文 → `python3 scripts/build_blog.py blog/dog/*.md`
+3. `services/dog/index.html`・`event/index.html`（手書き）
+4. `scripts/test-build-content.mjs` と `scripts/test-contact-form.mjs` にある店の番号
+   （会社と店以外の番号が載っていないかを、この番号で見分けている）
 
 ```bash
-# 1. content/site.config.json を編集
-# 2. 全HTMLへ反映
-node scripts/build-content.mjs
-# 3. 反映内容を確認してから push
-git add . && git commit -m "chore: 会社情報を更新" && git push
+grep -rnE '0277-?54-?1311' --include='*.html' --include='*.md' --include='*.py' --include='*.json' --include='*.mjs' --exclude-dir=node_modules .
+```
+
+どちらの場合も、最後に:
+
+```bash
+node scripts/build-content.mjs && node scripts/test-build-content.mjs
+node --test scripts/test-contact-form.mjs
+git add . && git commit -m "chore: 会社情報を更新" && git push   # main なら本番に出る
 ```
 
 ### まだ空欄になっている項目
@@ -230,7 +326,7 @@ FAQ を直すと、画面の表示と構造化データ（FAQPage）が同じデ
 - 同じファイル名で上書きすれば、各ページの参照はそのまま使える
 - 記事の Article 構造化データが使う画像は `content/site.config.json` の
   `site.defaultOgImage` → `node scripts/build-content.mjs` で反映
-- ブログ13本は記事ごとの写真を og:image にしている（既定PNGではない）
+- ブログ記事は記事ごとの写真を og:image にしている（既定PNGではない）
 
 **アイコンに `logo/cuculfm.svg` を使わないこと**（2026-08-30 の変更点）。
 このSVGは573KBあり、中身は 1062px の埋め込みPNG 4枚。さらに「CUCUL FM.LLC」の文字が
@@ -305,7 +401,10 @@ UI配色の調整では3Dの色・動きの設定を変更しない。既定の3
    `articles/index.html` のフッター、`services/ai/` の関連サービス案内（削除済み）
 4. 旧ブログ301の付け替え（`/blog/custom/*`→tools、`/blog/ai-tools|ai/*`→ai、`/blog/condo/*`→/）
 
-### 再開の手順
+このほか、Insights の個別記事8本も 2026-10-23 から非公開にしている（一覧 `/insights/` だけ残す）。
+戻し方は `_redirects` の該当コメントを参照。
+
+### 再開の手順（5サービス）
 
 1. `_redirects` から該当の 404 行を消す
 2. ページの noindex メタを外す
@@ -359,3 +458,95 @@ netlify status
   … 保護するキャラの外観・照明・カメラ経路。UI改修だけで変更しない
 - `#hero` / `#seq` とキャラクター用DOMの親子関係
   … ひとつのcanvasをheroとseqへ付け替える。祖先にtransform・filter・perspectiveを加えない
+
+---
+
+## 8. 定期的に確認すること
+
+### 毎年10月: 最低賃金と採用ページの時給
+
+最低賃金は毎年10月ごろに変わる。`recruit/index.html` の「時給」が、
+**勤務地の県の最低賃金を下回っていないか**を確かめる。
+
+| 勤務地 | ページの時給 | 最低賃金（2026年10月時点） |
+|---|---|---|
+| 川口（埼玉県） | 1,200円〜 | 埼玉県 1,196円 |
+| 群馬（犬のお店） | 1,150円〜 | 群馬県 1,120円 |
+
+1. 厚生労働省のサイトで、埼玉県と群馬県の新しい金額と、変わる日を調べる
+2. 下回るときは、変わる日までに「時給」を直す
+3. この表の数字と時点も直す。テストがこの表を読み、ページの時給と一致しているか、
+   最低賃金を下回っていないかを確かめる（表の書き方は変えない）
+
+### 採用ページを直したら: 「時点」の日付
+
+`recruit/index.html` の募集要項の下に「2026年12月31日時点の募集内容です。」と書いてある。
+募集内容を直したとき、または内容が今も正しいと確かめたときに、この日付を直す。
+募集を終えた職種は、カードと募集要項の両方から消す。
+下水道の仕事を書くときは、カード・募集要項・説明文（`description` の3つ）のどこでも「18歳以上」を添える
+（テストが確かめる）。
+
+### 5年ごと: 動物取扱業の登録
+
+動物取扱業の登録は5年ごとに更新がいる。協力店 for all dogs CUCUL の登録なので、
+店から新しい登録証の写しをもらって確かめる。
+
+- 書く場所: `services/dog/index.html` の店舗情報にあるコメント「登録情報の表示位置」。
+  コメントを次のひな形に置きかえて、値を入れる。種別が複数あるときは、種別ごとに登録番号を並べる
+
+  ```html
+  <dl class="doc-dl">
+      <div><dt>事業者名</dt><dd></dd></div>
+      <div><dt>事業所の名称</dt><dd></dd></div>
+      <div><dt>所在地</dt><dd></dd></div>
+      <div><dt>種別</dt><dd></dd></div>
+      <div><dt>登録番号</dt><dd></dd></div>
+      <div><dt>登録年月日</dt><dd></dd></div>
+      <div><dt>有効期間の末日</dt><dd></dd></div>
+      <div><dt>動物取扱責任者</dt><dd></dd></div>
+  </dl>
+  ```
+
+- 登録証で確かめた内容だけを書く
+- 登録証の写しそのものは、リポジトリに入れない
+- 出したあとは「有効期間の末日」を見て、切れる前に新しい内容へ直す
+
+---
+
+## 9. 現場写真を載せる前に
+
+1. 原寸で開き、次のものが読めないかを見る
+   - 路線番号・人孔（マンホール）番号・区間番号
+   - 工事黒板（地名・件名・日付・会社名）
+   - 車のナンバープレート
+   - ほかの会社の名前（看板・車・作業着・機材）
+2. 読めるものは**塗りつぶす**。ぼかし・モザイクは元の文字を復元されることがあるので使わない。
+   上に図形を重ねるだけでなく、塗りつぶした画像として書き出す
+3. `images/gallery/` などに `.png` で置き、軽い版を作る
+
+   ```bash
+   python3 scripts/make-webp.py           # .png のとなりに .webp を作る（Pillow が必要）
+   python3 scripts/make-webp.py --check   # 作り忘れが無いか確認
+   ```
+
+4. ページの `<img>` は `.webp`、SNS用の `og:image` / `twitter:image` は `.png` か `.jpg` を指定する
+
+`make-webp.py` は、元の写真に埋め込まれた撮影情報（EXIF）も外す。**スマホの写真には撮影場所の
+GPS 座標が入る**ので、番号を塗りつぶしても、これを外さないと現場が分かってしまう。
+座標が残った画像があると `node scripts/test-build-content.mjs` が失敗する。
+
+塗りつぶす前の写真は、一度もコミットしないこと。あとで消しても、公開リポジトリの履歴に残る。
+
+---
+
+## 10. イベントのページ
+
+`event/index.html` は「開催したイベント」のページ（2026-12-31 に告知から変更）。
+HTMLを直接直す。中身はチラシに書かれている事だけを載せている。
+
+- 次の予定が決まったら「現在、次回の予定はありません。」を直し、新しいイベントを上に足す
+- チラシはPDFの埋め込みではなく画像で見せる（`images/event/`、横1200pxのWebP・1枚100KB前後）。
+  元のPDFは `documents/` に置き、ダウンロード用のリンクにファイルの大きさを書く
+- トップの入口（お知らせのカード・フッター・INDEX）の文言も合わせる。
+  「現在、次回の予定はありません。」が載っているあいだは、3か所とも「開催したイベント」でないとテストが失敗する。
+  この一文を消したら、文言は自由に決めてよい

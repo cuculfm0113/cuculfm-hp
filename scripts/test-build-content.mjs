@@ -19,9 +19,11 @@
  * ============================================================================
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { injectFile, resolveRenderer, hasMarker, validate, loadContent, articleKey, BANNED } from './build-content.mjs';
 import { urlPathOf, ruleFor, lastmodOf, build as buildSitemap } from './generate-sitemap.mjs';
 
@@ -65,7 +67,8 @@ test('content/ に8ファイルが揃っている', () => {
 test('要件どおりの件数になっている', () => {
   assertEq(C.config.nav.items.length, 8, 'ナビゲーション項目は8件');
   assertEq(C.config.services.length, 8, 'Service は8件');
-  assertEq(C.config.contact.subjects.length, 7, 'ご相談の種類は7件');
+  // 元の要件は7件。2026-12-31 に事業別の3件（下水道・建設・犬の床）を追加した（要件書にも追記済み）
+  assertEq(C.config.contact.subjects.length, 10, 'ご相談の種類は10件');
   assertEq(C.config.contact.fields.length, 9, 'フォーム項目は9件');
   assertEq(C.pillars.pillars.length, 3, '3本柱は3件');
   assertEq(C.pillars.crossSection.steps.length, 3, '3ステップは3件');
@@ -420,7 +423,7 @@ test('既存の演出・アンカー・フォームが残っている', () => {
     'id="hero"', 'id="seq"', 'id="business"', 'id="news"', 'id="about"', 'id="contact"',
     'id="contactForm"', 'id="index-overlay"', 'id="biz-scroller"', 'id="site-bgm"',
     'class="site-footer"', 'data-theme="moon"', 'href="/services/dog/#puppies"',
-    'href="tel:09062623842"',
+    `href="${C.config.company.telHref}"`,
   ];
   for (const m of must) assert(injected.next.includes(m), `${m} が失われました`);
   const count = (s, re) => (s.match(re) || []).length;
@@ -471,7 +474,7 @@ test('index.html は build-content を流しても差分が出ない（同期済
 });
 
 test('インライン展開が働き、未確定値は何も出力しない', () => {
-  assert(injected.next.includes('TEL: <!-- BEGIN:cfg:company.tel -->090-6262-3842<!-- END:cfg:company.tel -->'),
+  assert(injected.next.includes(`TEL: <!-- BEGIN:cfg:company.tel -->${C.config.company.tel}<!-- END:cfg:company.tel -->`),
     'cfg:company.tel が展開されていません');
   assert(injected.next.includes('法人番号: <!-- BEGIN:cfg:company.corporateNumber --><!-- END:cfg:company.corporateNumber -->'),
     '未確定の法人番号が出力されています（空欄のままであるべき）');
@@ -677,7 +680,7 @@ test('会社概要テーブルは空欄項目を出力しない', () => {
   assert(!html.includes('法人番号'), '未確定の法人番号の行が出力されています');
   assert(!html.includes('設立年月日'), '未確定の設立年月日の行が出力されています');
   assert(html.includes('ククルFM合同会社'), '会社名が出力されていません');
-  assert(html.includes('090-6262-3842'), '電話番号が出力されていません');
+  assert(html.includes(C.config.company.tel), '電話番号が出力されていません');
 });
 
 /* ==========================================================================
@@ -705,7 +708,7 @@ test('Organization JSON-LD に未確定情報が入らない', () => {
   assert(!('foundingDate' in org), '未確定の設立年月日が出力されています');
   assert(!('taxID' in org), '未確定の法人番号が出力されています');
   assertEq(org.name, 'ククルFM合同会社', '会社名が違います');
-  assertEq(org.telephone, '+81-90-6262-3842', '電話番号が違います');
+  assertEq(org.telephone, C.config.company.telInternational, '電話番号が違います');
   assert(org.sameAs.length === 2, 'sameAs が2件ではありません');
 });
 
@@ -1088,6 +1091,8 @@ test('フォームが Netlify Forms の検出条件を満たしている', () =>
   assert(html.includes(`netlify-honeypot="${ct.honeypot}"`), `netlify-honeypot が config の honeypot (${ct.honeypot}) と違います`);
   assert(html.includes(`<input type="hidden" name="form-name" value="${ct.formName}">`),
     'hidden の form-name がありません（JS 送信では必須）');
+  assert(/<input type="hidden" name="source" value="[^"]+">/.test(html),
+    'hidden の source がありません（静的HTMLに無い欄は Netlify が受け取らず、どのページからの相談か分からなくなる）');
   assert(new RegExp(`name="${ct.honeypot}"`).test(html), `honeypot の入力欄 (${ct.honeypot}) がありません`);
   // mailto 方式の名残が残っていないこと
   assert(!/mailto:[^"]*gmail/.test(INDEX + HANDLER), '旧 mailto 宛先（gmail）が残っています');
@@ -1140,9 +1145,100 @@ test('画面に出す文言は site.config.json 由来（form-handler に直書�
   assertEq(parsed.formName, C.config.contact.formName, 'formName が config と違います');
   assertEq(parsed.honeypot, C.config.contact.honeypot, 'honeypot が config と違います');
   assertEq(JSON.stringify(parsed.messages), JSON.stringify(C.config.contact.errors), '文言が config と違います');
+  assertEq(JSON.stringify(parsed.contexts), JSON.stringify(C.config.contact.contexts), '相談元ごとの文面が config と違います');
   // 失敗時メッセージは電話番号を含むので、config 側の番号と食い違っていないこと
   assert(parsed.messages.failure.includes(C.config.company.tel),
     '失敗メッセージの電話番号が config と一致しません');
+});
+
+test('相談元ごとのフォーム文面が必要な分そろい、案内先と対応地域が正しい', () => {
+  const x = C.config.contact.contexts;
+  // 今あるページが使っているキー。足すのは自由で、足した分も下の検査と validate を通ること
+  const need = ['inspection', 'construction', 'dog', 'pet-floor', 'web', 'ai', 'ai-guide', 'video', 'document', 'tools', 'recruit'];
+  const missing = need.filter((k) => !Object.hasOwn(x, k));
+  assert(missing.length === 0, `文面がありません: ${missing.join(', ')}`);
+  assertEq(validate(C).errors.join(' / '), '', 'content/ のデータに誤りがあります');
+  for (const [key, v] of Object.entries(x)) {
+    assert(fs.existsSync(path.join(ROOT, v.path, 'index.html')), `${key} の path が実在しません: ${v.path}`);
+    const text = [v.heading, v.body, v.messagePlaceholder].flat(3).join('');
+    assert(!/全国|日本全国|どこでも/.test(text), `${key}: 全国対応と読める文面です（全国展開はまだ始めていない）`);
+  }
+  for (const key of ['inspection', 'construction']) {
+    assert(x[key].body.flat().some((l) => l.includes('関東圏')), `${key} の対応地域（関東圏）がありません`);
+  }
+  // 犬の店は別の事業者。予約や子犬の相談が会社のフォームに来ないよう、店の電話を案内する
+  // 店のボタンは本文の最後の段落のすぐ下に出るので、その段落が店の案内になっていること
+  const shop = x.dog.body[x.dog.body.length - 1].join('');
+  for (const w of ['予約', 'トリミング', 'ペットホテル', '子犬', 'for all dogs CUCUL', '協力店', '別の事業者']) {
+    assert(shop.includes(w), `犬のページから来た人への案内に「${w}」がありません`);
+  }
+  assertEq(x.dog.shopTel.href, 'tel:0277541311', '店に電話するボタンの番号が違います');
+  assert(x.dog.shopTel.label.includes('店') && x.dog.shopTel.label.includes('0277-54-1311'), 'ボタンの文言から、店の番号だと分かりません');
+  assert(x.dog.callNote.includes('ククルFM'), '会社の CALL ボタンの説明に「ククルFM」がありません');
+  assert(!/\d{2,4}-\d{2,4}-\d{4}/.test(x.dog.body.flat().join('')), '本文に押せない電話番号があります（番号はボタンだけに書く）');
+});
+
+test('相談元ごとの文面の書き間違いを検出する', () => {
+  const errs = (mut) => { const c = structuredClone(C); mut(c.config.contact.contexts, c.config.contact); return validate(c).errors.join(' / '); };
+  const cases = [
+    ['種類が一覧に無い', (x) => { x.dog.subject = '犬の相談'; }, 'contexts["dog"].subject'],
+    ['見出しが1行', (x) => { x.dog.heading = ['ご相談ください。']; }, 'contexts["dog"].heading'],
+    ['見出しが文字列', (x) => { x.dog.heading = 'ご相談ください。'; }, 'contexts["dog"].heading'],
+    ['段落になっていない本文', (x) => { x.dog.body = ['ご相談ください。']; }, 'contexts["dog"].body'],
+    ['空の行', (x) => { x.dog.body = [['']]; }, 'contexts["dog"].body'],
+    ['label 抜け', (x) => { delete x.dog.label; }, 'contexts["dog"].label'],
+    ['入力例が空', (x) => { x.dog.messagePlaceholder = ''; }, 'contexts["dog"].messagePlaceholder'],
+    ['path が外部URL', (x) => { x.dog.path = 'https://example.com/'; }, 'contexts["dog"].path'],
+    ['キーに大文字', (x) => { x.Dog = x.dog; }, 'contexts["Dog"]'],
+    ['中身が無い', (x) => { x.dog = null; }, 'contexts["dog"]'],
+    ['店の電話が https', (x) => { x.dog.shopTel.href = 'https://example.com/'; }, 'contexts["dog"].shopTel.href'],
+    ['店の電話が javascript', (x) => { x.dog.shopTel.href = 'javascript:alert(1)'; }, 'contexts["dog"].shopTel.href'],
+    ['店の電話にハイフン', (x) => { x.dog.shopTel.href = 'tel:0277-54-1311'; }, 'contexts["dog"].shopTel.href'],
+    ['店の電話の表示とリンクが別の番号', (x) => { x.dog.shopTel.label = '店に電話する 0277-54-1312'; }, 'contexts["dog"].shopTel の label と href'],
+    ['店のボタンの文言が空', (x) => { x.dog.shopTel.label = ''; }, 'contexts["dog"].shopTel.label'],
+    ['shopTel が空', (x) => { x.dog.shopTel = null; }, 'contexts["dog"].shopTel'],
+    ['会社側の説明が無い', (x) => { delete x.dog.callNote; }, 'contexts["dog"] の shopTel と callNote'],
+    ['店の電話が無いのに説明だけある', (x) => { delete x.dog.shopTel; }, 'contexts["dog"] の shopTel と callNote'],
+    ['会社側の説明が空', (x) => { x.dog.callNote = ''; }, 'contexts["dog"].callNote'],
+    ['contexts ごと無い', (x, ct) => { delete ct.contexts; }, 'config.contact.contexts'],
+  ];
+  for (const [name, mut, want] of cases) assert(errs(mut).includes(want), `${name} が検出されません: ${errs(mut)}`);
+});
+
+test('会社の電話番号の3つの書き方（表示・リンク・国際）の食い違いを検出する', () => {
+  const errs = (mut) => { const c = structuredClone(C); mut(c.config.company); return validate(c).errors.join(' / '); };
+  assert(errs((co) => { co.tel += '0'; }).includes('company.telHref'), '表示だけ変えたことが検出されません');
+  assert(errs((co) => { co.telHref += '0'; }).includes('company.telHref'), 'リンクだけ変えたことが検出されません');
+  assert(errs((co) => { co.telInternational += '0'; }).includes('company.telInternational'), '国際表記だけ変えたことが検出されません');
+});
+
+test('各ページの「相談する」が送る from= のキーは、すべて文面が用意されている', () => {
+  const known = C.config.contact.contexts;
+  let links = 0;
+  for (const rel of PUBLIC_PAGES) {
+    for (const m of read(rel).matchAll(/href="[^"]*[?&]from=([^"&#]*)(#[^"]*)?"/g)) {
+      links += 1;
+      assert(Object.hasOwn(known, m[1]), `${rel}: from=${m[1]} の文面が contact.contexts にありません`);
+      assertEq(m[2], '#contact', `${rel}: from=${m[1]} のリンクがフォームの位置（#contact）を指していません`);
+    }
+  }
+  assert(links > 0, 'from= 付きの相談リンクが1つもありません');
+});
+
+test('協力店の子犬・サロンを自社の事業として書かない（店は別の事業者）', () => {
+  const text = INDEX.replace(/<!--[\s\S]*?-->/g, '');
+  assert(!text.includes('当店'), 'トップに「当店」が残っています');
+  assert(!/ブリーディング|ペットシッター|ドッグサロン/.test(text), '協力店のサービスを自社の事業として書いています');
+  assert(/<a class="news-card" href="\/services\/dog\/#puppies">[\s\S]*?協力店[\s\S]*?<\/a>/.test(text), '子犬のカードに協力店の表記がありません');
+  assert(C.config.services.find((s) => s.id === 'lifestyle').description.includes('ペットの床'), 'ライフスタイル事業の説明に自社の「ペットの床」がありません');
+});
+
+test('次回の予定が無いあいだ、イベントへの入口3か所が「開催したイベント」になっている', () => {
+  // 次の予定を載せたら（この一文を消したら）、入口の文言も自由に変えてよい
+  if (!read('event/index.html').includes('現在、次回の予定はありません')) return;
+  const links = [...INDEX.matchAll(/<a [^>]*href="\/event\/"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1]);
+  assertEq(links.length, 3, '入口の数が違います（掲示板・フッター・INDEX）');
+  for (const l of links) assert(l.includes('開催したイベント'), `予定があるように読める入口があります: ${l.replace(/\s+/g, ' ')}`);
 });
 
 test('計測イベントが要件の一覧をすべて実装している', () => {
@@ -1231,7 +1327,8 @@ test('analytics.js の gtag 送信は directGa4 で守られている', () => {
 
 test('_redirects が社内向けファイルを配信しない', () => {
   const rd = read('_redirects');
-  for (const p of ['/docs/*', '/content/*', '/scripts/*', '/CLAUDE.md', '/AGENTS.md']) {
+  // /note/* は有料記事の下書き（note/paid/）
+  for (const p of ['/docs/*', '/content/*', '/scripts/*', '/note/*', '/CLAUDE.md', '/AGENTS.md']) {
     // 末尾の `!`（force）が無いと、実在するファイルにはルールが適用されない
     // （Netlify の shadowing）。`!` 無しでデプロイして全パス 200 のままだった実績あり
     const re = new RegExp(`^${p.replace(/[*./]/g, '\\$&')}\\s+\\S+\\s+404!`, 'm');
@@ -1942,6 +2039,267 @@ test('404.html の参照が絶対パスになっている（任意のURLで表�
 });
 
 /* ==========================================================================
+   6h. 会社と協力店の書き分け、電話・所在地、相談ボタン
+   ========================================================================== */
+/** 協力店 for all dogs CUCUL（別の事業者）。会社のもの以外で載せてよい番号・住所はこれだけ */
+const SHOP = { tel: '0277-54-1311', postalCode: '376-0011' };
+const digitsOf = (s) => String(s).replace(/[^0-9]/g, '');
+/** 全角と半角、空白の違いを無くす（同じ住所を 4丁目32-5 と ４丁目３２−５ の両方で書いているため） */
+const flat = (s) => String(s).normalize('NFKC').replace(/\u2212/g, '-').replace(/\s+/g, '');
+const noComments = (html) => html.replace(/<!--[\s\S]*?-->/g, '');
+/** JSON-LD の中を最後までたどる */
+const walkLd = (node, fn) => {
+  if (!node || typeof node !== 'object') return;
+  if (!Array.isArray(node)) fn(node);
+  Object.values(node).forEach((v) => walkLd(v, fn));
+};
+
+test('電話番号がすべて config の会社の番号か、協力店の番号である（リンク・表示・構造化データ）', () => {
+  const co = C.config.company;
+  const known = [co.tel, SHOP.tel].map(digitsOf);
+  const hit = { company: 0, shop: 0, ld: 0 };
+  const bad = [];   // 番号を変えたときに直す場所が一度に分かるよう、止めずに全部集める
+  for (const rel of PUBLIC_PAGES) {
+    const html = noComments(read(rel));
+    for (const m of html.matchAll(/<a\b[^>]*href="tel:([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)) {
+      if (!known.includes(m[1])) { bad.push(`${rel}: リンク tel:${m[1]}`); continue; }
+      const shown = m[2].replace(/<[^>]+>/g, '').match(/0\d{1,3}-\d{1,4}-\d{4}/);
+      if (shown && digitsOf(shown[0]) !== m[1]) bad.push(`${rel}: 見えている番号 ${shown[0]} と、押したときの番号 ${m[1]} が違う`);
+      hit[m[1] === known[0] ? 'company' : 'shop'] += 1;
+    }
+    assertEq((html.match(/href="tel:/g) || []).length, (html.match(/<a\b[^>]*href="tel:/g) || []).length, `${rel}: <a> 以外に tel: があります`);
+    // 入力欄の例（090-0000-0000）は番号ではないので除く
+    for (const m of html.replace(/placeholder="[^"]*"/g, '').matchAll(/(?<![\d-])0\d{1,3}-\d{1,4}-\d{4}(?!\d)/g)) {
+      if (!known.includes(digitsOf(m[0]))) bad.push(`${rel}: 表示 ${m[0]}`);
+    }
+    for (const ld of ldOf(html)) {
+      walkLd(ld, (n) => {
+        if (n.telephone === undefined) return;
+        hit.ld += 1;
+        if (!known.includes(digitsOf(n.telephone).replace(/^81/, '0'))) bad.push(`${rel}: 構造化データ ${n.telephone}`);
+      });
+    }
+  }
+  assert(bad.length === 0, `会社（${co.tel}）の番号でも、協力店の番号でもない所があります:\n      ${[...new Set(bad)].join('\n      ')}`);
+  assert(hit.company >= 20 && hit.shop >= 4 && hit.ld >= 4, `番号を探せていません: ${JSON.stringify(hit)}`);
+});
+
+test('会社の所在地がすべて config と一致する（表示・構造化データ）', () => {
+  const a = C.config.company.address;
+  const want = flat(`〒${a.postalCode}${a.addressRegion}${a.addressLocality}${a.streetAddress}${a.building}`);
+  const shown = new Set();
+  const bad = [];
+  let ldCount = 0;
+  for (const rel of PUBLIC_PAGES) {
+    const html = noComments(read(rel));
+    const text = flat(textOf(html.replace(/<script[\s\S]*?<\/script>/g, '')));
+    for (const m of text.matchAll(/〒(\d{3}-\d{4})/g)) {
+      if (m[1] === SHOP.postalCode) continue;
+      const got = text.slice(m.index, m.index + want.length);
+      if (got !== want) bad.push(`${rel}: 表示 ${got}`);
+      shown.add(rel);
+    }
+    for (const ld of ldOf(html)) {
+      walkLd(ld, (n) => {
+        if (n['@type'] !== 'PostalAddress' || n.postalCode === SHOP.postalCode) return;
+        ldCount += 1;
+        const right = { ...a, streetAddress: `${a.streetAddress} ${a.building}` };
+        for (const f of ['postalCode', 'addressRegion', 'addressLocality', 'streetAddress', 'addressCountry']) {
+          if (n[f] !== right[f]) bad.push(`${rel}: 構造化データの ${f} ${n[f]}`);
+        }
+      });
+    }
+  }
+  assert(bad.length === 0, `所在地が config（${want}）と違う所があります:\n      ${bad.join('\n      ')}`);
+  // 会社の住所を載せているページ。〒 を落とすと上の検査から外れるので、載っていることも確かめる
+  for (const rel of ['index.html', '404.html', 'about/index.html', 'articles/index.html', 'privacy/index.html', 'recruit/index.html',
+    'services/inspection/index.html', 'services/construction/index.html']) {
+    assert(shown.has(rel), `${rel}: 会社の所在地（〒${a.postalCode}…）が見つかりません`);
+  }
+  assert(ldCount >= 4, `構造化データの所在地を探せていません（${ldCount} 件）`);
+});
+
+test('下水道・建設ページの電話と所在地は、config から生成した区間だけにある', () => {
+  const { tel, telHref, address } = C.config.company;
+  for (const rel of ['services/inspection/index.html', 'services/construction/index.html']) {
+    const html = read(rel);
+    for (const key of ['company-contact', 'jsonld-company-contact']) {
+      assert(html.includes(`<!-- BEGIN:${key} -->`), `${rel}: 生成区間 ${key} がありません`);
+    }
+    const outside = flat(blankMarkers(html));
+    for (const v of [tel, telHref, address.postalCode, address.streetAddress]) {
+      assert(!outside.includes(flat(v)), `${rel}: 手書きの ${v} があります（config を直しても変わりません）`);
+    }
+    // Service の提供者は、生成した会社の情報と同じ @id で結ぶ
+    const org = ldOf(html).find((n) => n['@type'] === 'Organization');
+    const service = ldOf(html).find((n) => n['@type'] === 'Service');
+    assertEq(service.provider['@id'], org['@id'], `${rel}: Service の提供者が会社の情報と結ばれていません`);
+  }
+});
+
+test('記事のひな形（build_blog.py）の電話番号が config と一致する', () => {
+  const src = read('scripts/build_blog.py');
+  const pair = (name) => (src.match(new RegExp(`^${name} = \\("([^"]*)", "([^"]*)"\\)`, 'm')) || []).slice(1).join(' ');
+  assertEq(pair('COMPANY_TEL'), `${C.config.company.tel} ${C.config.company.telHref}`, 'COMPANY_TEL が config と違います（直して記事を作り直してください）');
+  assertEq(pair('SHOP_TEL'), `${SHOP.tel} tel:${digitsOf(SHOP.tel)}`, 'SHOP_TEL が協力店の番号と違います');
+});
+
+/** 犬の店・子犬に触れるページ。店は別の事業者なので、会社の事業に読める書き方をしない */
+const DOG_PAGES = PUBLIC_PAGES.filter((p) => ['index.html', 'recruit/index.html', 'event/index.html'].includes(p)
+  || p.startsWith('services/dog/') || p.startsWith('blog/dog/'));
+
+/** html の at の場所を含むひとかたまり（section。その外なら同じ行） */
+const blockAt = (html, at) => {
+  const open = html.lastIndexOf('<section', at);
+  return open > html.lastIndexOf('</section>', at)
+    ? html.slice(open, html.indexOf('</section>', at))
+    : html.slice(html.lastIndexOf('\n', at) + 1, html.indexOf('\n', at));
+};
+
+/** 会社が店・犬舎を営んでいるように読める所を返す（空なら問題なし） */
+const shopClaims = (source) => {
+  const html = noComments(source);
+  const found = [];
+  // (1) 店を自分のものとして呼ぶ言葉。どこにあっても不可（「直営店ではありません」だけは可）
+  const own = /当店|当犬舎|当サロン|自家繁殖|(?:自社|うち)の?(?:犬舎|サロン|店舗|お店|繁殖|子犬|仔犬)|(?:当社|弊社|ククルFM)(?:合同会社)?(?:の|が運営する|直営の)(?:犬舎|サロン|ドッグサロン|お店|店舗|子犬|仔犬|ペットホテル)|直営店(?!ではありません)/g;
+  for (const m of html.matchAll(own)) found.push(m[0]);
+  // (2) 店の名前と店のサービス名は、協力店のことだと分かるかたまりの中だけ
+  const body = html.replace(/<script[\s\S]*?<\/script>/g, '');
+  for (const m of body.matchAll(/for all dogs CUCUL|犬舎|ブリーディング|ペットシッター|ドッグサロン|(?:子犬|仔犬)の?(?:繁殖|販売)/g)) {
+    if (!/協力店|別の(?:個人)?事業者/.test(blockAt(body, m.index))) found.push(`${m[0]}（協力店の表記なし）`);
+  }
+  // (3) 会社とサロン・子犬などを同じ文で語るときは、その文の中で協力店のことだと分かるように書く
+  const text = body.replace(/<\/?(?:br|span|a|strong|em)\b[^>]*>/g, '')
+    .replace(/<meta[^>]*content="([^"]*)"[^>]*>/g, '\n$1\n').replace(/<[^>]+>/g, '\n');
+  for (const line of text.split(/[。\n]/)) {
+    if (/ククルFM|当社|弊社|私たち/.test(line) && /トリミング|グルーミング|ペットホテル|サロン|子犬|仔犬|ドッグラン|しつけ教室/.test(line)
+      && !/協力店|別の(?:個人)?事業者/.test(line)) found.push(line.trim());
+  }
+  return found;
+};
+
+test('犬に触れるページが、協力店を自社の事業として書いていない', () => {
+  for (const p of ['services/dog/index.html', 'services/dog/breeds/index.html', 'services/dog/breeds/detail.html',
+    'blog/dog/home-grooming.html', 'recruit/index.html', 'event/index.html']) assert(DOG_PAGES.includes(p), `${p} を調べていません`);
+  for (const rel of DOG_PAGES) {
+    const found = shopClaims(read(rel));
+    assert(found.length === 0, `${rel}: 会社が店を営んでいるように読めます: ${found.join(' / ')}`);
+  }
+  assert(textOf(read('services/dog/index.html')).includes('直営店ではありません'), '犬のページに、直営店ではない旨がありません');
+  // 見つける側が壊れていないこと。前半は以前に載っていた文、後半は今の正しい書き方
+  for (const t of ['当店で生まれた子犬たちをご紹介します。', '<h3>ブリーディング</h3>', '自社犬舎で育てています', 'ククルFMのサロンへどうぞ',
+    '私たちが実際にサロンでお願いしている境目をご紹介します', '店舗は for all dogs CUCUL です', 'ククルFMはペットホテルも行っています']) {
+    assert(shopClaims(`\n${t}\n`).length > 0, `検出できません: ${t}`);
+  }
+  for (const t of ['協力店 for all dogs CUCUL で生まれた子犬たちの情報です。', 'ククルFM合同会社の直営店ではありません。',
+    '<section><h3>協力店のサービス</h3>\n<h4>ブリーディング</h4></section>', '写真は自社で撮影したものです', 'トリミングが必要な犬種']) {
+    assertEq(shopClaims(`\n${t}\n`).join(), '', `正しい書き方まで止めています: ${t}`);
+  }
+});
+
+test('事業ページと記事の上部に、行き先の正しい「相談する」がある', () => {
+  const x = C.config.contact.contexts;
+  // 事業ページは、文面（contexts）の path が自分か親のページを指すキー。いちばん近いものを使う
+  const serviceKey = (rel) => {
+    const url = `/${rel.replace(/[^/]+$/, '')}`;
+    return Object.keys(x).filter((k) => url.startsWith(x[k].path)).sort((a, b) => x[b].path.length - x[a].path.length)[0];
+  };
+  const services = PUBLIC_PAGES.filter((p) => p.startsWith('services/') && !/<meta name="robots" content="noindex/.test(read(p)));
+  const posts = PUBLIC_PAGES.filter((p) => /^blog\/(?:inspection|dog)\//.test(p));
+  for (const p of ['inspection', 'construction', 'web', 'ai', 'video', 'document', 'tools', 'dog', 'dog/pet-floor', 'dog/breeds']) {
+    assert(services.includes(`services/${p}/index.html`), `services/${p}/ が公開ページにありません`);
+  }
+  assert(posts.length >= 14, `調査・犬の記事を探せていません（${posts.length} 件）`);
+  for (const rel of [...services, ...posts]) {
+    const key = rel.startsWith('blog/') ? rel.split('/')[1] : serviceKey(rel);
+    // 文面を用意していないページ（キーを消したページなど）は、指定なしで送る
+    const href = key ? `/?from=${key}#contact` : '/#contact';
+    const html = noComments(read(rel));
+    const buttons = html.match(/<a class="header-cta"[^>]*>[^<]*<\/a>/g) || [];
+    assertEq(buttons.join('\n'), `<a class="header-cta" href="${href}" data-ga-event="click_consultation_cta">相談する</a>`,
+      `${rel}: 上部の「相談する」が違います`);
+    const at = html.indexOf(buttons[0]);
+    assert(html.lastIndexOf('<header', at) > html.lastIndexOf('</header>', at), `${rel}: 「相談する」がヘッダーの外にあります`);
+  }
+});
+
+test('AIの記事の相談リンク2か所が、AI活用の文面へ送る', () => {
+  const guides = PUBLIC_PAGES.filter((p) => p.startsWith('blog/ai-guide/'));
+  assert(guides.length >= 8, `AIの記事を探せていません（${guides.length} 件）`);
+  for (const rel of guides) {
+    const links = [...read(rel).matchAll(/href="([^"]*#contact)"/g)].map((m) => m[1]);
+    assertEq(links.join(' '), '/?from=ai-guide#contact /?from=ai-guide#contact', `${rel}: 相談リンクの行き先が違います`);
+  }
+  assertEq(C.config.contact.contexts['ai-guide'].subject, 'AI活用', 'AIの記事から来た人の「ご相談の種類」が違います');
+});
+
+test('ペットの床の動画は、画面に近づくまで読み込まれない', () => {
+  const html = noComments(read('services/dog/pet-floor/index.html'));
+  const tag = html.match(/<video\b[^>]*id="pet-floor-case-video"[^>]*>/);
+  assert(tag, '施工例の動画が見つかりません');
+  assert(/\spreload="none"/.test(tag[0]), 'preload="none" がありません（開いただけで動画の読み込みが始まります）');
+  assert(!/\sautoplay\b/.test(tag[0]), 'autoplay があります（preload="none" が効かなくなります）');
+  assert(!/video\.(?:autoplay|preload|load)\b/.test(html), 'スクリプトが読み込み方を変えています');
+
+  // ページのスクリプトを作り物の画面で動かし、再生が始まる時機を見る
+  const code = html.match(/<script>(?=[^<]*pet-floor-video-wrap)([\s\S]*?)<\/script>/);
+  assert(code, '動画のスクリプトが見つかりません');
+  const run = (reduced) => {
+    const calls = [];
+    let notify;
+    const el = (more) => ({ addEventListener() {}, setAttribute() {}, querySelectorAll: () => [],
+      classList: { add() {}, contains: () => false }, ...more });
+    const video = el({ play: () => { calls.push('play'); }, pause: () => { calls.push('pause'); } });
+    const wrap = el();
+    const window = {
+      matchMedia: () => ({ matches: reduced }),
+      addEventListener() {},
+      IntersectionObserver: class { constructor(cb) { notify = (on) => cb([{ isIntersecting: on }]); } observe() {} },
+    };
+    const document = { hidden: false, addEventListener() {},
+      getElementById: (id) => (id === 'pet-floor-case-video' ? video : wrap) };
+    vm.runInNewContext(code[1], { window, document, IntersectionObserver: window.IntersectionObserver });
+    const steps = [calls.join()];
+    for (const on of [false, true, false]) { notify(on); steps.push(calls.join()); }
+    return { steps: steps.join(' / '), controls: video.controls };
+  };
+  assertEq(run(false).steps, ' /  / play / play,pause', '開いた直後・離れている・近づいた・離れた、のどこかで再生の時機が違います');
+  const still = run(true);
+  assert(!still.steps.includes('play') && still.controls === true,
+    '「視差効果を減らす」設定の人には、自動で再生せず操作ボタンを出してください');
+});
+
+test('採用ページの時給が、運用ガイドの表と一致し、最低賃金を下回らない', () => {
+  const page = noComments(read('recruit/index.html'));
+  const cell = page.match(/<div class="condition-label">時給<\/div>\s*<div class="condition-value">([\s\S]*?)<\/div>/);
+  assert(cell, '募集要項に「時給」がありません');
+  // docs/redesign/07-update-guide.md の 8.「| 川口（埼玉県） | 1,200円〜 | 埼玉県 1,196円 |」
+  const rows = [...read('docs/redesign/07-update-guide.md').matchAll(/^\| (川口|群馬)[^|]*\| ([\d,]+)円〜 \| [^|]*?([\d,]+)円 \|$/gm)];
+  assertEq(rows.map((r) => r[1]).join(), '川口,群馬', '運用ガイドの時給の表が読めません');
+  const yen = (s) => Number(s.replace(/,/g, ''));
+  for (const [, place, pay, min] of rows) {
+    const shown = cell[1].split('<br>').find((l) => l.startsWith(place));
+    assertEq(shown && (shown.match(/([\d,]+)円〜/) || [])[1], pay, `${place} の時給が、採用ページと運用ガイドの表で違います`);
+    assert(yen(pay) >= yen(min), `${place} の時給 ${pay}円 が、最低賃金 ${min}円 を下回っています`);
+  }
+});
+
+test('下水道の仕事の募集に、どこでも18歳以上と書いてある', () => {
+  const page = noComments(read('recruit/index.html'));
+  if (!page.includes('下水道')) return;   // 募集を終えたとき
+  const cards = page.split('<div class="job-card">').slice(1).filter((x) => /<h3>[^<]*下水道/.test(x));
+  assertEq(cards.length, 1, '下水道の職種カードの数が違います');
+  assert(cards[0].includes('18歳以上'), '下水道の職種カードに「18歳以上」がありません');
+  const target = page.match(/<div class="condition-label">対象<\/div>\s*<div class="condition-value">([\s\S]*?)<\/div>/);
+  assert(target && /下水道[^<]*18歳以上/.test(target[1]), '募集要項の「対象」に、下水道の仕事は18歳以上である旨がありません');
+  const metas = [...page.matchAll(/<meta (?:name|property)="((?:og:|twitter:)?description)" content="([^"]*)"/g)];
+  assertEq(metas.length, 3, '説明文の数が違います');
+  for (const [, name, text] of metas) {
+    if (text.includes('下水道')) assert(/下水道[^・、。]*18歳以上/.test(text), `${name} の下水道の仕事に「18歳以上」がありません`);
+  }
+});
+
+/* ==========================================================================
    7. sitemap 生成ルール
    ========================================================================== */
 test('ファイルパス→URL変換が正しい', () => {
@@ -1983,6 +2341,69 @@ test('sitemap の優先度ルールが既存の値を踏襲している', () => 
   assertEq(ruleFor('/articles/').priority, '0.9', '記事一覧');
   assertEq(ruleFor('/insights/fde-toha/').priority, '0.8', 'Insights 記事');
   assertEq(ruleFor('/privacy/').changefreq, 'yearly', 'プライバシーポリシー');
+});
+
+/* ==========================================================================
+   7-2. 写真の撮影場所と軽い版
+   ========================================================================== */
+/** 公開される画像の一覧（リポジトリ内のパス） */
+const imageFiles = [];
+(function walkImages(dir) {
+  for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+    const rel = dir ? `${dir}/${e.name}` : e.name;
+    if (e.isDirectory()) walkImages(rel);
+    else if (/\.(png|jpe?g|webp)$/i.test(e.name)) imageFiles.push(rel);
+  }
+})('');
+
+/** EXIF に GPS の項目（0x8825）があるか。JPEG・PNG・WebP のどれでも、埋め込みの形は同じ TIFF */
+const hasGps = (buf) => {
+  for (let at = buf.indexOf('Exif\0\0'); at !== -1; at = buf.indexOf('Exif\0\0', at + 6)) {
+    if (tiffHasGps(buf.subarray(at + 6))) return true;
+  }
+  for (const id of ['eXIf', 'EXIF']) {
+    const at = buf.indexOf(id);
+    if (at !== -1 && tiffHasGps(buf.subarray(at + (id === 'EXIF' ? 8 : 4)))) return true;
+  }
+  return false;
+};
+const tiffHasGps = (t) => {
+  if (t.length < 14) return false;
+  const order = t.toString('latin1', 0, 2);
+  if (order !== 'II' && order !== 'MM') return false;
+  const u16 = (o) => (order === 'II' ? t.readUInt16LE(o) : t.readUInt16BE(o));
+  const ifd = order === 'II' ? t.readUInt32LE(4) : t.readUInt32BE(4);
+  if (ifd + 2 > t.length) return false;
+  for (let i = 0, n = u16(ifd); i < n && ifd + 4 + i * 12 <= t.length; i++) {
+    if (u16(ifd + 2 + i * 12) === 0x8825) return true;
+  }
+  return false;
+};
+
+test('公開する画像に撮影場所（GPS 座標）が残っていない', () => {
+  assert(imageFiles.length > 200, `画像を探せていません（${imageFiles.length} 件）`);
+  // 見つける側が壊れていないことを、GPS 入りの最小の EXIF で確かめる
+  const sample = Buffer.from('457869660000' + '49492a0008000000' + '0100' + '258804000100000000000000', 'hex');
+  assert(hasGps(sample), 'GPS の検出が働いていません');
+  const bad = imageFiles.filter((f) => hasGps(fs.readFileSync(path.join(ROOT, f))));
+  assert(!bad.length, `GPS 座標が残っています。python3 scripts/make-webp.py で外してください: ${bad.join(', ')}`);
+});
+
+test('現場・ペットの床の写真に、軽い版（.webp）がある', () => {
+  const src = imageFiles.filter((f) => /^(images\/gallery|services\/dog\/pet-floor\/images)\/[^/]+\.png$/.test(f));
+  assert(src.length > 40, `写真を探せていません（${src.length} 件）`);
+  const missing = src.filter((f) => !imageFiles.includes(f.replace(/\.png$/, '.webp')));
+  assert(!missing.length, `python3 scripts/make-webp.py を実行してください: ${missing.join(', ')}`);
+
+  // ページに出るのは .webp のほう。元の写真を塗り直したのに作り直し忘れると、塗る前の絵が出続ける
+  const made = JSON.parse(read('scripts/webp-manifest.json'));
+  const stale = [...new Set([...src, ...Object.keys(made)])].filter((f) => {
+    if (!made[f] || !fs.existsSync(path.join(ROOT, f))) return true;
+    const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+    return !made[f].startsWith(`${hash.slice(0, 16)}-`);
+  });
+  assert(!stale.length, `元の写真と .webp がずれています。python3 scripts/make-webp.py を実行してください: ${stale.join(', ')}`);
 });
 
 /* ==========================================================================

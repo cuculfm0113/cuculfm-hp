@@ -480,3 +480,24 @@ test('Reduced-motion changes cannot resume stale lighting and override the chose
   assert.equal(currentRig, 'moon-rig');
   assert.equal(context.themeAnim, null);
 });
+
+test('The footer paints above the fixed theme layer', () => {
+  // .theme-layer is fixed at z-index 0 and the footer sits outside main, so an
+  // unpositioned footer is hidden behind the background gradient.
+  assert.ok(html.indexOf('<footer class="site-footer">') > html.indexOf('</main>'));
+  const layer = read('css/home.css').match(/\.theme-layer\{[^}]*position:fixed;[^}]*z-index:(\d+)/);
+  const footer = read('css/home-ui.css').match(/^\.site-footer \{([^}]*)\}/m);
+  assert.ok(layer && footer);
+  assert.match(footer[1], /position: relative;/);
+  const zIndex = footer[1].match(/z-index: (\d+);/);
+  assert.ok(zIndex && Number(zIndex[1]) > Number(layer[1]));
+});
+
+test('BGM is not downloaded until the sound button asks for it', () => {
+  const tag = html.match(/<audio id="site-bgm"[^>]*>/)[0];
+  assert.match(tag, /preload="none"/);
+  assert.doesNotMatch(tag, /autoplay/);
+  // The click handler must not wait for metadata that preload="none" never loads.
+  const sound = between(home, '  function initSound()', '\n  /* ---------------- スムーススクロール');
+  assert.doesNotMatch(sound, /readyState|loadedmetadata|canplay|duration/);
+});

@@ -137,7 +137,7 @@ Workspaceでは、いつものアプリの中からGeminiを呼び出せます�
 
 ククルFMでは、現場やバックオフィスでのAI活用、Webサイト・システム制作のご相談を受け付けています。「Google Workspaceを入れたが、Geminiを業務にどう使えばいいか分からない」という段階でもご相談ください。
 
-[お問い合わせはこちら](../../index.html#contact)
+[お問い合わせはこちら](/?from=ai-guide#contact)
 
 ## 関連記事
 

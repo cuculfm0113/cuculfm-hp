@@ -147,6 +147,48 @@ a:hover {
     color: var(--color-text);
 }
 
+/* 「相談する」付きのヘッダー（build_blog.py の記事だけ。見た目は services/style.css の .header-cta と同じ） */
+.blog-header--cta {
+    padding: 8px 0;
+}
+
+.blog-header--cta .header-container {
+    gap: 16px;
+}
+
+.blog-header--cta .back-link,
+.blog-header--cta .header-logo,
+.header-cta {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.blog-header--cta .back-link {
+    min-width: 44px;
+}
+
+.header-cta {
+    padding: 8px 18px;
+    border: 1px solid var(--color-primary);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-primary);
+    white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.header-cta:hover,
+.header-cta:focus-visible {
+    background: var(--color-primary);
+    color: #0a0a0f;
+    box-shadow: 0 0 24px -8px var(--color-primary);
+    text-decoration: none;
+}
+
 /* Article Container */
 .article-container {
     max-width: 800px;
@@ -374,32 +416,128 @@ a:hover {
     border-top: 1px solid var(--c-gold-line);
 }
 
-/* CTA Box — 金縁カード+ピルCTA */
+/* 記事末の相談枠（build_blog.py の CATEGORY_CTA が出力）
+   見た目は解説記事の .g-cta（blog/ai-guide/guide.css）にそろえる。
+   この記事群は css/brand.css を読まないので、--ui-* と同じ値を直接書く */
 .article-cta {
-    margin: 48px 0;
-    padding: 32px;
-    background: linear-gradient(160deg, #0e0e1e, #0a0a16);
-    border: 1px solid var(--c-gold-soft);
-    border-radius: 10px;
-    box-shadow: 0 18px 44px -24px rgba(0, 0, 0, 0.8);
-    text-align: center;
+    position: relative;
+    z-index: 91; /* 画面端の暗いビネットと粒子（89・90）を、ボタンと文字にかけない */
+    margin-top: 72px;
+    padding: clamp(24px, 4vw, 40px);
+    background: #111c2c;
+    border: 1px solid rgba(255, 253, 232, 0.22);
+    border-radius: 16px;
+    font-size: 0.9375rem;
+    line-height: 1.85;
+    color: #e7eaf0;
+}
+
+.article-cta__eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: #adb5c4;
+}
+
+.article-cta__title {
+    margin: 8px 0 12px;
+    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.5;
+    color: #fffde8;
+    word-break: auto-phrase;
 }
 
 .article-cta h3 {
-    font-size: 1.25rem;
-    margin-bottom: 12px;
-    color: var(--color-text);
-}
-
-.article-cta p {
-    color: var(--color-text-muted);
-    margin-bottom: 20px;
-}
-
-.article-cta .cta-phone {
-    font-size: 1.5rem;
+    margin-bottom: 8px;
+    font-size: 1.0625rem;
     font-weight: 700;
+    line-height: 1.5;
+    color: #fffde8;
+}
+
+/* 行き先が2つあるとき（犬: 協力店 / ペットの床） */
+.article-cta__split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    margin-top: 20px;
+}
+
+.article-cta__split section {
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 253, 232, 0.13);
+}
+
+.article-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.article-cta__split .article-cta__actions {
+    flex-direction: column;
+}
+
+.article-cta__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 28px;
+    border: 1px solid var(--color-primary);
+    border-radius: 999px;
+    background: var(--color-primary);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #000510;
+    white-space: nowrap;
+    transition: background-color 120ms, color 120ms;
+}
+
+.article-cta__btn:hover {
+    background: #fff04d;
+    color: #000510;
+    text-decoration: none;
+}
+
+.article-cta__btn--line {
+    background: transparent;
     color: var(--color-primary);
+}
+
+.article-cta__btn--line:hover {
+    background: rgba(245, 225, 0, 0.1);
+    color: var(--color-primary);
+}
+
+.article-cta__more {
+    margin-top: 8px;
+}
+
+.article-cta__more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #fffde8;
+    text-decoration: underline;
+    text-decoration-color: rgba(245, 225, 0, 0.6);
+    text-underline-offset: 3px;
+}
+
+.article-cta__more a:hover {
+    text-decoration-color: var(--color-primary);
+}
+
+.header-cta:focus-visible,
+.article-cta a:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
 }
 
 /* Related Articles */
@@ -467,5 +605,37 @@ a:hover {
         flex-direction: column;
         align-items: flex-start;
         gap: 8px;
+    }
+}
+
+@media (max-width: 640px) {
+    .article-cta__split {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .article-cta__actions {
+        flex-direction: column;
+    }
+}
+
+/* 戻る・ロゴ・相談するを1行に収めるため、狭い画面では戻るの文字を見た目だけ隠す（読み上げは残す） */
+@media (max-width: 480px) {
+    .blog-header--cta .header-logo {
+        font-size: 0.875rem;
+    }
+
+    .blog-header--cta .back-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .header-cta {
+        padding: 7px 14px;
     }
 }

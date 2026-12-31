@@ -7,13 +7,21 @@ Source of truth: blog/**.md
 Output (public): blog/**.html  (same basename; Plan A)
 
 No external dependencies.
+
+- canonical・og:url・og:image は公開URL（https://cucul-fm.com/…）で出す
+- favicon などの <link> と計測タグは articles/index.html から写す
+- 本文と冒頭の画像は、同じ場所に .webp があればそちらを <img> に使う
+  （og:image・twitter:image・JSON-LD は .png のまま。.webp は scripts/make-webp.py で作る）
+- 上部の「相談する」と記事末の相談枠は、フォルダ名（inspection / dog）で決まる → CATEGORY_CTA
 """
 
 from __future__ import annotations
 
 import html as _html
+import json
 import os
 import re
+import struct
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Tuple, List
@@ -21,6 +29,10 @@ from typing import Optional, Tuple, List
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOG_DIR = ROOT / "blog"
+SITE = "https://cucul-fm.com"
+DEFAULT_OG_IMAGE = SITE + "/images/ogp/ogp-default.png"
+# favicon などの <link> と計測タグの写し元。記事のビルドで上書きされないページを使う
+REFERENCE_HTML = ROOT / "articles" / "index.html"
 
 
 @dataclass
@@ -99,6 +111,154 @@ def _first_paragraph(md: str) -> str:
         buf.append(ln.strip())
         # stop paragraph on next blank in outer loop
     return _strip_markdown(" ".join(buf))
+
+
+# ---------------------------------------------------------------- 公開URL・画像・共通の <head>
+# build_blog_guide.py（AI記事）も、ここの関数を使う
+
+def site_url(rel_path: Path) -> str:
+    """ページの公開URL。本番（Netlify の Pretty URLs）に合わせて .html を外す。"""
+    rel = rel_path.relative_to(ROOT).as_posix()
+    if rel.endswith("/index.html"):
+        rel = rel[: -len("index.html")]
+    elif rel.endswith(".html"):
+        rel = rel[: -len(".html")]
+    return SITE + "/" + rel
+
+
+def is_remote(src: str) -> bool:
+    return re.match(r"^(?:https?:)?//|^data:", src) is not None
+
+
+def local_path(src: str, md_dir: Path) -> Path:
+    """記事から見た画像パスを、リポジトリ内の実ファイルのパスにする。"""
+    return (ROOT / src.lstrip("/") if src.startswith("/") else md_dir / src).resolve()
+
+
+def absolute_asset(src: str, md_dir: Path) -> str:
+    if is_remote(src):
+        return src
+    return SITE + "/" + local_path(src, md_dir).relative_to(ROOT).as_posix()
+
+
+def image_size(path: Path):
+    """PNG / JPEG / WebP の幅・高さ（標準ライブラリのみ）。読めなければ None。"""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        w, h = struct.unpack(">II", data[16:24])
+        return w, h
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        kind = data[12:16]
+        if kind == b"VP8X":
+            return (int.from_bytes(data[24:27], "little") + 1,
+                    int.from_bytes(data[27:30], "little") + 1)
+        if kind == b"VP8L":
+            bits = int.from_bytes(data[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        if kind == b"VP8 ":
+            w, h = struct.unpack("<HH", data[26:30])
+            return w & 0x3FFF, h & 0x3FFF
+        return None
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack(">HH", data[i + 5:i + 9])
+                return w, h
+            seg = struct.unpack(">H", data[i + 2:i + 4])[0]
+            i += 2 + seg
+    return None
+
+
+def img_attrs(src: str, md_dir: Path) -> str:
+    size = None if is_remote(src) else image_size(local_path(src, md_dir))
+    return f' width="{size[0]}" height="{size[1]}"' if size else ""
+
+
+def prefer_webp(src: str, md_dir: Path) -> str:
+    """同じ場所に .webp がある .png は、.webp のパスに替える。なければそのまま返す。"""
+    if is_remote(src) or not src.lower().endswith(".png"):
+        return src
+    webp = src[: -len(".png")] + ".webp"
+    return webp if local_path(webp, md_dir).is_file() else src
+
+
+def head_shared_blocks():
+    """全ページ共通の favicon 群と計測タグを REFERENCE_HTML から写す（字下げは記事に合わせる）。"""
+    ref = REFERENCE_HTML.read_text(encoding="utf-8")
+    icons = re.search(r'([ \t]*<link rel="icon" href="/favicon\.ico".*?<meta name="theme-color"[^>]*>\n)', ref, re.S)
+    analytics = re.search(r"(<!-- 計測。.*?<!-- END:analytics -->\n)", ref, re.S)
+    if not icons or not analytics:
+        raise SystemExit(f"favicon か計測タグが見つかりません: {REFERENCE_HTML.relative_to(ROOT)}")
+    return re.sub(r"^[ \t]+", "  ", icons.group(1), flags=re.M), analytics.group(1)
+
+
+# ---------------------------------------------------------------- 相談の案内
+
+COMPANY_TEL = ("090-6262-3842", "tel:09062623842")
+SHOP_TEL = ("0277-54-1311", "tel:0277541311")
+CTA_ATTR = 'data-ga-event="click_consultation_cta"'
+
+
+def _cta_inspection(md_path: Path) -> str:
+    # 下水道の記事だけ「下水道の」と名乗る。エアコン・雨樋などは調査・清掃とだけ書く
+    sewer = md_path.stem.startswith(("sewer-", "manhole-"))
+    title = "下水道の調査・清掃を相談する" if sewer else "調査・清掃を相談する"
+    what = "下水道の管路調査や清掃" if sewer else "調査・清掃"
+    return f"""
+    <aside class="article-cta" aria-labelledby="article-cta-title">
+      <p class="article-cta__eyebrow">CONSULTATION</p>
+      <h2 id="article-cta-title" class="article-cta__title">{title}</h2>
+      <p>関東圏で、{what}のご相談を受けています。場所や状況が固まっていない段階でも構いません。</p>
+      <div class="article-cta__actions">
+        <a class="article-cta__btn" href="/?from=inspection#contact" {CTA_ATTR}>フォームで相談する</a>
+        <a class="article-cta__btn article-cta__btn--line" href="{COMPANY_TEL[1]}" data-ga-event="click_phone">電話 {COMPANY_TEL[0]}</a>
+      </div>
+      <p class="article-cta__more"><a href="/services/inspection/">調査・清掃の事業ページを見る</a></p>
+    </aside>
+"""
+
+
+def _cta_dog(md_path: Path) -> str:
+    # 店（for all dogs CUCUL）は会社とは別の事業者。予約などは店へ、床は会社のフォームへ分ける
+    return f"""
+    <aside class="article-cta" aria-labelledby="article-cta-title">
+      <p class="article-cta__eyebrow">CONSULTATION</p>
+      <h2 id="article-cta-title" class="article-cta__title">犬のことを相談する</h2>
+      <div class="article-cta__split">
+        <section>
+          <h3>予約・子犬・トリミング</h3>
+          <p>協力店の for all dogs CUCUL（群馬県桐生市）が受け付けています。ククルFMとは別の事業者が運営するお店です。</p>
+          <div class="article-cta__actions">
+            <a class="article-cta__btn article-cta__btn--line" href="/services/dog/#shop">お店の案内を見る</a>
+            <a class="article-cta__btn article-cta__btn--line" href="{SHOP_TEL[1]}">電話 {SHOP_TEL[0]}</a>
+          </div>
+        </section>
+        <section>
+          <h3>ペットの床</h3>
+          <p>ペットの床の施工は、ククルFMが承ります。広さや今の床の種類が分かれば、あわせてお知らせください。</p>
+          <div class="article-cta__actions">
+            <a class="article-cta__btn" href="/?from=pet-floor#contact" {CTA_ATTR}>ペットの床を相談する</a>
+          </div>
+          <p class="article-cta__more"><a href="/services/dog/pet-floor/">ペットの床のページを見る</a></p>
+        </section>
+      </div>
+    </aside>
+"""
+
+
+# フォルダ名 → （上部ボタンの行き先, 記事末の相談枠）。ここにないフォルダは、上部ボタンだけを出す
+CATEGORY_CTA = {
+    "inspection": ("/?from=inspection#contact", _cta_inspection),
+    "dog": ("/?from=dog#contact", _cta_dog),
+}
 
 
 def parse_md(md_path: Path) -> Article:
@@ -448,20 +608,41 @@ def md_to_html(md: str) -> str:
     return "\n".join(out).strip() + "\n"
 
 
+def _hero_html(a: Article, md_dir: Path) -> str:
+    if not a.hero_image:
+        return ""
+    src, alt = a.hero_image
+    shown = prefer_webp(src, md_dir)
+    attrs = img_attrs(shown, md_dir) if shown != src else ""
+    return (
+        f'<div class="article-featured-image">'
+        f'<img src="{_escape(shown)}" alt="{_escape(alt)}"{attrs} loading="lazy">'
+        f"</div>"
+    )
+
+
+def _body_images_to_webp(body: str, md_dir: Path) -> str:
+    def repl(m):
+        src = _html.unescape(m.group(1))
+        shown = prefer_webp(src, md_dir)
+        if shown == src:
+            return m.group(0)
+        return f'<img src="{_escape(shown)}" alt="{m.group(2)}"{img_attrs(shown, md_dir)} loading="lazy">'
+
+    return re.sub(r'<img src="([^"]*)" alt="([^"]*)" loading="lazy">', repl, body)
+
+
 def render_article(a: Article, out_path: Path) -> str:
-    og_img = _best_og_image(a.hero_image[0]) if a.hero_image else ""
-    hero_img_html = ""
-    if a.hero_image:
-        src, alt = a.hero_image
-        hero_img_html = (
-            f'<div class="article-featured-image">'
-            f'<img src="{_escape(src)}" alt="{_escape(alt)}" loading="lazy">'
-            f"</div>"
-        )
+    md_dir = out_path.parent
+    url = site_url(out_path)
+    og_img = _best_og_image(absolute_asset(a.hero_image[0], md_dir)) if a.hero_image else DEFAULT_OG_IMAGE
+    hero_img_html = _hero_html(a, md_dir)
+    body_html = _body_images_to_webp(md_to_html(a.body_md), md_dir)
+    icons, analytics = head_shared_blocks()
+    contact_href, cta_block = CATEGORY_CTA.get(md_dir.name, ("/#contact", None))
+    cta_html = cta_block(out_path) if cta_block else ""
 
-    body_html = md_to_html(a.body_md)
-
-    # minimal JSON-LD Article (domain omitted)
+    # minimal JSON-LD Article
     date_published = a.date_iso or ""
     json_ld = {
         "@context": "https://schema.org",
@@ -469,13 +650,13 @@ def render_article(a: Article, out_path: Path) -> str:
         "headline": a.title,
         "datePublished": date_published,
         "dateModified": date_published,
-        "author": {"@type": "Organization", "name": a.author},
+        # 「（協力店）」のような補足は画面だけに出し、構造化データには名前だけを入れる
+        "author": {"@type": "Organization", "name": re.sub(r"（[^）]*）$", "", a.author)},
         "publisher": {"@type": "Organization", "name": "CUCUL FM LLC"},
     }
     if a.hero_image:
-        json_ld["image"] = [_best_og_image(a.hero_image[0])]
+        json_ld["image"] = [og_img]
 
-    import json
     json_ld_str = json.dumps(json_ld, ensure_ascii=False)
     # Avoid accidental </script> termination
     json_ld_str = json_ld_str.replace("</", "<\\/")
@@ -492,29 +673,32 @@ def render_article(a: Article, out_path: Path) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{_escape(a.title)} | CUCUL FM</title>
   <meta name="description" content="{_escape(a.description)}">
+  <link rel="canonical" href="{url}">
   <meta property="og:type" content="article">
+  <meta property="og:url" content="{url}">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:title" content="{_escape(a.title)} | CUCUL FM">
   <meta property="og:description" content="{_escape(a.description)}">
-  {('<meta property="og:image" content="' + _escape(og_img) + '">') if og_img else ""}
+  <meta property="og:image" content="{_escape(og_img)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{_escape(a.title)} | CUCUL FM">
   <meta name="twitter:description" content="{_escape(a.description)}">
-  {('<meta name="twitter:image" content="' + _escape(og_img) + '">') if og_img else ""}
+  <meta name="twitter:image" content="{_escape(og_img)}">
   <script type="application/ld+json">{json_ld_str}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+{icons}  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{_escape(a.rel_css)}">
-</head>
+{analytics}</head>
 <body>
-  <header class="blog-header">
+  <header class="blog-header blog-header--cta">
     <div class="header-container">
       <a href="{_escape(a.rel_back)}" class="back-link">
         <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>{_escape(back_text)}</span>
       </a>
       <a href="{_escape(a.rel_home)}" class="header-logo">CUCUL FM</a>
+      <a class="header-cta" href="{contact_href}" {CTA_ATTR}>相談する</a>
     </div>
   </header>
 
@@ -533,7 +717,7 @@ def render_article(a: Article, out_path: Path) -> str:
     <div class="article-content">
 {body_html}
     </div>
-  </article>
+{cta_html}  </article>
 
   <footer class="blog-footer">
     <p class="footer-text">© 2026 CUCUL FM LLC. All rights reserved.</p>
