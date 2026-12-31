@@ -652,6 +652,88 @@ html[data-theme="red"] .bg-red{opacity:1}
   color:var(--t-dim);white-space:nowrap;
 }
 
+/* 仕事の場面（#seq-jobs）
+   既定は縦の一覧 = JS なし / GSAP 失敗(.is-static) / 動きを減らす設定。
+   JS が動く時だけ、固定した 1 画面の中で字幕を切り替える。 */
+#seq-jobs{
+  list-style:none;margin:clamp(28px,6vw,64px) auto;padding:0 var(--pad);
+  width:100%;max-width:1080px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:36px 28px;
+}
+.seq-job-still{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:50% 100%}
+.seq-job-cap h3{word-break:keep-all;overflow-wrap:anywhere;font-family:var(--font-body);font-weight:700;font-size:clamp(20px,2.3vw,30px);line-height:1.5;letter-spacing:-.02em;color:var(--t-text)}
+.seq-job-cap p{margin-top:.6em;font-size:14px;line-height:1.85;color:var(--t-muted)}
+.seq-job-cap a{
+  display:inline-flex;align-items:center;min-height:44px;margin-top:.3em;
+  font-size:14px;color:var(--t-text);text-decoration:underline;text-underline-offset:6px;
+}
+.seq-job-cap a:not(:last-child){margin-right:16px}
+html:not([data-char-state]) #seq,#seq.is-static{height:auto;padding:clamp(70px,10vw,120px) 0}
+:is(html:not([data-char-state]) #seq,#seq.is-static) .seq-cap{
+  position:relative;inset:auto;margin:0 auto;max-width:min(720px,88vw);text-align:left;
+}
+:is(html:not([data-char-state]) #seq,#seq.is-static) :is(#seq-stage-wrap,.seq-frame,.seq-meta){display:none}
+
+@media (prefers-reduced-motion:no-preference){
+  html[data-char-state] #seq:not(.is-static){--seq-foot:16px}
+  @supports (height:1lvh){html[data-char-state] #seq:not(.is-static){--seq-foot:calc(100lvh - 100svh + 16px)}}   /* スマホ下部バーに隠れる分を避ける */
+  html[data-char-state] #seq:not(.is-static) #seq-jobs{position:absolute;inset:0;z-index:3;display:block;max-width:none;margin:0;padding:0;pointer-events:none}
+  html[data-char-state] #seq:not(.is-static) .seq-job{position:absolute;inset:0;visibility:hidden;opacity:0}
+  html[data-char-state] #seq:not(.is-static) .seq-job.is-on{visibility:visible;opacity:1;transition:opacity .25s ease .1s}
+  html[data-char-state] #seq:not(.is-static) .seq-job-cap{
+    position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);
+    width:min(360px,27vw);pointer-events:auto;text-shadow:0 0 18px rgba(0,5,16,.9);
+  }
+  html[data-char-state] #seq:not(.is-static) .seq-job-still{
+    position:absolute;right:6%;top:88px;width:60%;height:calc(100% - 198px);max-height:none;object-position:50% 60%;
+    visibility:hidden;
+  }
+  /* 静止画は 3D が使えない間だけ（読み込み中・失敗・コンテキスト喪失） */
+  html[data-char-state] #seq.is-still:not(.is-static) .seq-job.is-on .seq-job-still,
+  html[data-char-state]:not([data-char-state="ready"]) #seq:not(.is-static) .seq-job.is-on .seq-job-still{visibility:visible}
+  #seq.is-still #seq-3d{visibility:hidden}
+  /* 1 枚の canvas を hero から移すので、固定した瞬間に急に現れる。なじませる */
+  #seq-3d.is-on{animation:seq-3d-in .35s ease-out}
+  html[data-char-state] #seq.is-job:not(.is-static):not(.is-end) #seq-stage-wrap{visibility:hidden}
+  #seq.is-job .seq-meta{visibility:hidden}
+  /* 締めの字幕も仕事の字幕と同じ側に置き、3D と重ねない */
+  html[data-char-state] #seq:not(.is-static) .seq-cap--2{left:var(--pad);right:auto;top:auto;bottom:36%;width:min(360px,27vw);max-width:none;text-align:left}
+  @media (max-width:1200px),(max-aspect-ratio:1/1){html[data-char-state] #seq:not(.is-static) .seq-meta{display:none}}   /* 切替ボタンと重なる幅 */
+}
+
+@keyframes seq-3d-in{from{opacity:0}}
+#seq-rail{position:absolute;z-index:4;left:var(--pad);right:var(--pad);bottom:var(--seq-foot,16px);display:flex;align-items:center;justify-content:space-between;gap:12px 24px}
+#seq-rail[hidden]{display:none}
+.seq-tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--t-line);border-radius:999px;background:rgba(0,5,16,.72)}
+.seq-tabs button,.seq-tools button,.seq-tools a{
+  min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-body);font-size:14px;font-weight:700;color:var(--t-muted);white-space:nowrap;cursor:pointer;
+  transition:background-color .2s ease,color .2s ease;
+}
+.seq-tabs button[aria-pressed="true"]{background:var(--t-text);color:#000510}
+.seq-tabs button:hover:not([aria-pressed="true"]),.seq-tools :is(button,a):hover{color:var(--t-text)}
+.seq-tools{display:flex;gap:4px;border-radius:999px;background:rgba(0,5,16,.6)}
+.seq-tools :is(button,a){font-weight:400;padding:0 14px;text-decoration:underline;text-underline-offset:6px;text-shadow:0 0 14px #000510}
+#seq-rail :is(button,a):focus-visible,.seq-job-cap a:focus-visible{outline:2px solid var(--t-text);outline-offset:3px}
+
+/* 縦長の画面: 上に切替、中央に 3D、下に字幕と操作 */
+@media (max-aspect-ratio:1/1){
+  #seq-rail{inset:74px 0 auto;display:block}
+  .seq-tabs{margin:0 12px;padding:3px;gap:0}
+  .seq-tabs button{flex:1 1 auto;padding:0 6px;font-size:13px}
+  .seq-tools{position:absolute;left:0;right:0;top:calc(100vh - 74px - 58px);top:calc(100svh - 74px - 58px);justify-content:center;gap:12px;background:none}
+  .seq-tools :is(button,a){font-size:13px}
+  html[data-char-state] #seq:not(.is-static) .seq-job-cap{
+    left:20px;right:20px;width:auto;top:auto;transform:none;bottom:calc(var(--seq-foot) + 50px);
+  }
+  html[data-char-state] #seq:not(.is-static) .seq-job-cap h3{font-size:clamp(19px,5.4vw,24px)}
+  html[data-char-state] #seq:not(.is-static) .seq-job-cap p{font-size:13px;line-height:1.7;margin-top:.35em}
+  html[data-char-state] #seq:not(.is-static) .seq-job-cap a{font-size:13px;margin-top:0}
+  html[data-char-state] #seq:not(.is-static) :is(.seq-cap--1,.seq-cap--2){left:20px;right:20px;top:auto;bottom:calc(var(--seq-foot) + 64px);width:auto;max-width:none}
+  html[data-char-state] #seq:not(.is-static) .seq-job-still{left:0;right:0;width:100%;top:128px;height:calc(100% - var(--seq-foot) - 338px)}
+}
+
 /* ヒーローの和文タグライン（corner--c の2行目） */
 .corner-ja{
   display:block;margin-top:.7em;

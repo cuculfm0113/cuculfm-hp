@@ -735,6 +735,7 @@ function boot(){
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);          // style は CSS(width/height:100%) が担う
+    if (jobs) jobs.resize(w, h);
     if (composer){
       composer.setPixelRatio(pr);
       composer.setSize(w, h);
@@ -775,7 +776,8 @@ function boot(){
     rafId = requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.1);
     const now = performance.now();
-    if (mixer && !RMQ.matches) mixer.update(dt);
+    if (jobs && mode === 'seq') jobs.pre();            // 仕事の姿勢→歩行クリップの値へ戻す
+    if (mixer && !RMQ.matches) mixer.update(wantPaused && mode === 'seq' ? 0 : dt);
     stepTheme(now);
     if (mode === 'hero'){
       /* 全身ヨー + Head ボーンの微オフセット（mixer 適用後に上乗せ） */
@@ -791,6 +793,11 @@ function boot(){
         _hq.setFromEuler(_he);
         headBone.quaternion.multiply(_hq);
       }
+    } else if (jobs){
+      pxS += (px - pxS) * Math.min(1, dt * 4.5);
+      jobs.setPointer(pxS);
+      applySeqCam(lastP);
+      jobs.post(dt);
     }
     render();
     frames++;
@@ -874,17 +881,20 @@ function boot(){
   function seqAttach(){
     if (!ready || dead || contextLost || mode === 'seq') return;
     mode = 'seq';
+    loadJobs();              // 入った時に読めなかった場合（動きを減らす設定・コンテキスト喪失）の再試行
     container.style.opacity = '1';
     heroWrap.classList.add('is-3d');
     seqWrap.classList.add('is-on');
     seqWrap.appendChild(container);
     resize();
     applySeqCam(lastP);
+    if (jobs) jobs.enter();
     renderOnce();
   }
   function seqDetach(){
     if (mode === 'hero') return;
     mode = 'hero';
+    if (jobs) jobs.leave();
     heroZoom.appendChild(container);
     seqWrap.classList.remove('is-on');
     resize();
@@ -899,8 +909,41 @@ function boot(){
     }
   }
 
+  /* ---- 仕事の場面（js/jobs/）。#seq が画面に入り始めたら読み込む ----
+     hero を見ている間に組み立てると歩行が引っかかる。最初の仕事までは導入の区間があるので間に合う。
+     場面は 1 つずつ届き、届くたび char3d:jobs を出す。場面番号と枠は控えておき、届いた時に渡す */
+  let jobs = null, jobsLoading = false, wantJob = -1, wantPaused = false;
+  const wantLayout = {};
+  function loadJobs(){
+    if (jobsLoading || dead || !modelReady || RMQ.matches) return;
+    jobsLoading = true;
+    const order = Array.from(document.querySelectorAll('#seq-jobs [data-job]'), el => el.dataset.job);
+    if (!order.length) return;
+    import('./jobs/engine.js').then(m => {
+      const j = m.createJobs({ THREE, scene, camera, rig, wrapper, renderer, composer, order, onReady: i => emit('char3d:jobs', { job: i }) });
+      j.resize(lastW, lastH);
+      j.setLayout(wantLayout);
+      j.setPaused(wantPaused);
+      j.setJob(wantJob);
+      jobs = j;
+      if (mode === 'seq') j.enter();
+      return j.load();
+    }).catch(err => console.warn('[char3d] jobs unavailable', err));
+  }
+  {
+    const seqEl = document.getElementById('seq');
+    if (seqEl) new IntersectionObserver(es => {
+      if (!es[es.length - 1].isIntersecting) return;
+      if (modelReady) loadJobs(); else window.addEventListener('char3d:done', loadJobs, { once: true });
+    }, { rootMargin: '-15% 0px' }).observe(seqEl);
+  }
+  function setJob(i){ wantJob = i; if (jobs) jobs.setJob(i); }
+  function setJobPaused(v){ wantPaused = v; if (jobs) jobs.setPaused(v); }
+  function setJobLayout(v){ Object.assign(wantLayout, v); if (jobs) jobs.setLayout(v); }
+
   const api = {
     get ready(){ return ready; },
+    get jobs(){ return jobs; },
     get mode(){ return mode; },
     get fps(){ return fps; },
     get state(){
@@ -908,7 +951,7 @@ function boot(){
         camera: Object.freeze(camera.position.toArray()), yaw: rig.rotation.y });
     },
     three: THREE, scene, camera, rig, wrapper, renderer,
-    setTheme, seqAttach, seqDetach, seqProgress, resize,
+    setTheme, seqAttach, seqDetach, seqProgress, resize, setJob, setJobPaused, setJobLayout,
     renderOnce: () => render(),
   };
 }

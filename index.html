@@ -476,9 +476,64 @@
     <h2>普段を支え、<br>次の暮らしをつくる。</h2>
     <p>現場も、オフィスも、映像も、AIも。現場に立つ人の「普段」を支えながら、次の暮らしをつくる。</p>
   </div>
+  <!-- 仕事の場面。この li の並びが場面の数・順番・字幕の唯一の元（js/home.js と js/jobs/ が読む）。
+       img は 3D が出ない端末・読み込み中・動きを減らす設定で使う静止画 -->
+  <ol id="seq-jobs">
+    <li class="seq-job" data-job="construction" data-label="建設">
+      <img class="seq-job-still" src="/images/seq/job-construction.webp" alt="" width="720" height="900" loading="lazy" decoding="async">
+      <div class="seq-job-cap">
+        <h3>建設業</h3>
+        <p>現場監督・施工管理から、土木・解体・リフォーム・外構・太陽光パネル設置まで幅広く対応。</p>
+        <a href="/services/construction/">建設業を見る</a>
+      </div>
+    </li>
+    <li class="seq-job" data-job="inspection" data-label="下水道">
+      <img class="seq-job-still" src="/images/seq/job-inspection.webp" alt="" width="720" height="900" loading="lazy" decoding="async">
+      <div class="seq-job-cap">
+        <h3>下水道管路内調査清掃</h3>
+        <p>各種カメラ方式による詳細調査で、損傷や劣化状況を正確に把握・清掃。</p>
+        <a href="/services/inspection/">調査・清掃を見る</a>
+      </div>
+    </li>
+    <li class="seq-job" data-job="video" data-label="映像">
+      <img class="seq-job-still" src="/images/seq/job-video.webp" alt="" width="720" height="900" loading="lazy" decoding="async">
+      <div class="seq-job-cap">
+        <h3>映像制作・編集</h3>
+        <p>ドローン空撮から動画編集まで、プロフェッショナルな映像制作をご提供。</p>
+        <a href="/services/video/">映像制作を見る</a>
+      </div>
+    </li>
+    <li class="seq-job" data-job="dev" data-label="Web・AI">
+      <img class="seq-job-still" src="/images/seq/job-dev.webp" alt="" width="720" height="900" loading="lazy" decoding="async">
+      <div class="seq-job-cap">
+        <h3>ホームページ・3D・<wbr>アプリ開発</h3>
+        <p>業務に合わせた専用システムも設計・開発。本サイトも自社制作。</p>
+        <a href="/services/web/">Web制作を見る</a>
+        <a href="/services/ai/">システム・AI開発を見る</a>
+      </div>
+    </li>
+    <li class="seq-job" data-job="dog" data-label="犬">
+      <img class="seq-job-still" src="/images/seq/job-dog.webp" alt="" width="720" height="900" loading="lazy" decoding="async">
+      <div class="seq-job-cap">
+        <h3>犬に携わる業務</h3>
+        <p>ブリーディング、ペットシッター、ドッグサロンなど、愛犬との暮らしを豊かにする総合サービス。</p>
+        <a href="/services/dog/">犬の事業を見る</a>
+      </div>
+    </li>
+  </ol>
+
   <div class="seq-cap seq-cap--2">
     <h2>3つの事業を、<br>技術でつなぐ。</h2>
     <p>建設・インフラ / クリエイティブ・テック / ライフスタイル。3本の柱をテクノロジーで横串に。</p>
+  </div>
+
+  <!-- 切替ボタンは JS が上の li から作る。JS が無い時は出さない -->
+  <div id="seq-rail" hidden>
+    <div class="seq-tabs" role="group" aria-label="仕事の場面を選ぶ"></div>
+    <div class="seq-tools">
+      <button type="button" id="seq-pause">動きを止める</button>
+      <a href="#business">事業一覧へ</a>
+    </div>
   </div>
 
   <div class="seq-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
