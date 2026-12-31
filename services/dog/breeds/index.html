@@ -53,6 +53,7 @@
                     <span>犬に携わる業務へ戻る</span>
                 </a>
                 <a href="../../../index.html" class="header-logo">CUCUL FM</a>
+                <a class="header-cta" href="/?from=dog#contact" data-ga-event="click_consultation_cta">相談する</a>
             </div>
         </div>
     </header>
@@ -156,6 +157,23 @@
                 <div class="group-legend-item"><span class="group-legend-dot" style="background:var(--group-8)"></span>第8群 レトリーバー・スパニエル</div>
                 <div class="group-legend-item"><span class="group-legend-dot" style="background:var(--group-9)"></span>第9群 愛玩犬</div>
                 <div class="group-legend-item"><span class="group-legend-dot" style="background:var(--group-10)"></span>第10群 視覚ハウンド</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 図鑑からの行き先: 子犬・トリミングは協力店、床は会社の事業 -->
+    <section class="dog-routes">
+        <div class="container">
+            <h2 class="dog-routes-title">犬との暮らしのご案内</h2>
+            <div class="detail-nav">
+                <a href="/services/dog/#shop" class="detail-nav-link">
+                    <span class="detail-nav-name">子犬・トリミングのことは協力店へ</span>
+                    <span class="detail-nav-label">for all dogs CUCUL（群馬県桐生市）</span>
+                </a>
+                <a href="/services/dog/pet-floor/" class="detail-nav-link">
+                    <span class="detail-nav-name">ペットの床</span>
+                    <span class="detail-nav-label">ククルFMのフロアコーティング</span>
+                </a>
             </div>
         </div>
     </section>
@@ -545,7 +563,7 @@ function renderBreeds() {
         return;
     }
 
-    grid.innerHTML = filtered.map(b => {
+    grid.innerHTML = filtered.map((b, i) => {
         const [id, name, nameEn, group, size, origin, traits, exercise, grooming, trainability, desc] = b;
         const gc = GROUPS[group].color;
         const dotsFn = (n) => Array.from({length:5},(_,i)=>`<span class="breed-stat-dot${i<n?' filled':''}"></span>`).join('');
@@ -557,7 +575,7 @@ function renderBreeds() {
                         <svg class="breed-placeholder-icon" viewBox="0 0 48 48" fill="none"><path d="M18 8c0-2.5-2.5-4.5-5.5-3.5S7 8 7 11s2.5 5.5 5.5 4.5S18 10.5 18 8z" stroke="currentColor" stroke-width="2"/><path d="M30 8c0-2.5 2.5-4.5 5.5-3.5S41 8 41 11s-2.5 5.5-5.5 4.5S30 10.5 30 8z" stroke="currentColor" stroke-width="2"/><path d="M24 40c8 0 14-6 14-12s-6-10-14-10-14 4-14 10 6 12 14 12z" stroke="currentColor" stroke-width="2"/></svg>
                         <span class="breed-placeholder-label">SOON</span>
                     </div>
-                    <img class="breed-api-img" data-breed="${id}" alt="${name}" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;">
+                    <img class="breed-api-img" data-breed="${id}" alt="${name}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;">
                     <span class="breed-size-badge">${SIZE_LABELS[size]}</span>
                     <span class="breed-group-line" style="background:rgb(${gc})"></span>
                 </div>

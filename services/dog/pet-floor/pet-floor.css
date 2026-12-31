@@ -11,9 +11,10 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     font-size: 0.875rem;
     color: var(--color-text-muted);
-    margin-bottom: 24px;
+    margin-bottom: 14px;
     transition: var(--transition-fast);
 }
 
@@ -41,7 +42,7 @@ body {
     gap: 8px;
     padding: 8px 14px;
     font-family: var(--font-display);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     letter-spacing: 0.12em;
     color: var(--color-primary);
     border: 1px solid var(--color-border-hover);
@@ -185,20 +186,7 @@ body {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: var(--color-bg-darker) url("images/case-video-poster.png") center / cover no-repeat;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pet-floor-case__video-wrap .pet-floor-case__video {
-        display: none;
-    }
-
-    .pet-floor-case__video-wrap::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--color-bg-darker) url("images/case-video-poster.png") center / cover no-repeat;
-    }
+    background: var(--color-bg-darker) url("images/case-video-poster.webp") center / cover no-repeat;
 }
 
 .pet-floor-case__body {
@@ -335,13 +323,13 @@ body {
 }
 
 .pet-floor-faq details {
-    padding: 18px 20px;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
     border-radius: 8px;
 }
 
 .pet-floor-faq summary {
+    padding: 18px 20px; /* 余白も含めて押せるようにする */
     font-weight: 600;
     cursor: pointer;
     list-style: none;
@@ -353,11 +341,12 @@ body {
 }
 
 .pet-floor-faq details[open] summary {
-    margin-bottom: 12px;
+    padding-bottom: 12px;
     color: var(--color-primary);
 }
 
 .pet-floor-faq details p {
+    padding: 0 20px 18px;
     font-size: 0.9rem;
     color: var(--color-text-muted);
     line-height: 1.75;
@@ -460,7 +449,10 @@ body {
         display: none;
     }
 
+    /* 縮めないと全写真が横1列のままになり、スマホでページ全体が横に広がる */
     .pet-floor-process__group {
+        flex: 1 1 100%;
+        min-width: 0;
         flex-wrap: wrap;
         justify-content: center;
         padding: 0 16px;
@@ -529,6 +521,9 @@ body.pet-floor-page{
     #000510;
 }
 
+/* 見出しの上の英字ラベル(共通CSSは10px。小さくて読みにくいので12pxに) */
+.pet-floor-page .section-label{font-size:.75rem}
+
 /* ---- ヒーロー2カラム(コピー+ファントム・パピヨン) ---- */
 .pet-floor-hero-grid{
   display:grid;
@@ -547,9 +542,10 @@ body.pet-floor-page{
 .pet-floor-hero-cta{
   display:inline-flex;align-items:center;gap:.6em;
   margin-top:22px;
+  min-height:44px;
   padding:.8em 1.6em;border-radius:999px;
   border:1px solid var(--color-primary);
-  font-family:var(--font-display);font-size:.72rem;letter-spacing:.16em;
+  font-family:var(--font-display);font-size:.75rem;letter-spacing:.12em;
   color:var(--color-primary);
   transition:background-color .3s ease,color .3s ease,box-shadow .3s ease;
 }
@@ -565,7 +561,7 @@ body.pet-floor-page{
 }
 .pet-floor-hero-art figcaption{
   margin-top:10px;text-align:right;
-  font-family:var(--font-display);font-size:.56rem;letter-spacing:.26em;
+  font-family:var(--font-display);font-size:.75rem;letter-spacing:.08em;
   color:var(--color-text-dim);
 }
 @media (max-width:900px){
@@ -597,7 +593,7 @@ body.pet-floor-page{
 }
 .pf-step{
   font-family:var(--font-display);font-weight:700;
-  font-size:.64rem;letter-spacing:.24em;color:var(--color-primary);
+  font-size:.75rem;letter-spacing:.2em;color:var(--color-primary);
 }
 .pet-floor-flow h3{font-size:.94rem;margin:.55em 0 .45em;color:var(--color-text)}
 .pet-floor-flow p{font-size:.76rem;line-height:1.85;color:var(--color-text-muted)}

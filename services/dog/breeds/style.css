@@ -89,12 +89,15 @@ img { max-width: 100%; height: auto; display: block; }
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
 }
 
 .back-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
     font-size: 0.875rem;
     color: var(--color-text-muted);
     transition: var(--transition-fast);
@@ -104,10 +107,41 @@ img { max-width: 100%; height: auto; display: block; }
 .back-link svg { width: 18px; height: 18px; }
 
 .header-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-family: var(--font-display);
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.1em;
+}
+
+/* 「相談する」。見た目は /services/style.css の .header-cta と同じ */
+.header-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid var(--color-primary);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-primary);
+    white-space: nowrap;
+    transition: var(--transition-fast);
+}
+
+.header-cta:hover,
+.header-cta:focus-visible {
+    background: var(--color-primary);
+    color: #0a0a0f;
+    box-shadow: 0 0 24px -8px var(--color-primary);
+}
+
+@media (max-width: 560px) {
+    .header-cta { padding: 7px 14px; }
 }
 
 /* --------------------------------------------------------------------------
@@ -169,7 +203,7 @@ img { max-width: 100%; height: auto; display: block; }
 .filter-section {
     padding: 32px 0 0;
     position: sticky;
-    top: 57px;
+    top: 77px; /* 固定ヘッダーの高さ */
     z-index: 90;
     background: var(--color-bg-dark);
     border-bottom: 1px solid var(--color-border);
@@ -626,10 +660,6 @@ img { max-width: 100%; height: auto; display: block; }
         font-size: 1.4rem;
     }
 
-    .filter-section {
-        top: 57px;
-    }
-
     /* Filter toggle button - visible on mobile */
     .filter-toggle {
         display: flex;
@@ -746,8 +776,20 @@ img { max-width: 100%; height: auto; display: block; }
         grid-template-columns: 1fr;
     }
 
+    .header-logo {
+        font-size: 0.875rem;
+    }
+
+    /* 見た目は矢印だけにし、読み上げ用の文字は残す */
     .back-link span {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 
@@ -1332,4 +1374,25 @@ body {
 .quick-stat, .quick-stat-item {
     background: linear-gradient(160deg, #0e0e1e, #0a0a16);
     border: 1px solid rgba(212, 160, 23, 0.25);
+}
+
+/* ---- 図鑑の下の行き先（協力店・ペットの床）。カードは .detail-nav-link を使う ---- */
+.dog-routes {
+    padding: 48px 0;
+    border-top: 1px solid var(--color-border);
+}
+.dog-routes-title {
+    margin-bottom: 20px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.6;
+}
+.dog-routes .detail-nav { padding: 0; }
+.dog-routes .detail-nav-link { border-color: rgba(212, 160, 23, 0.25); }
+.dog-routes .detail-nav-link:hover { border-color: var(--color-border-hover); }
+.dog-routes .detail-nav-label {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    color: #b5bdcb;
 }
