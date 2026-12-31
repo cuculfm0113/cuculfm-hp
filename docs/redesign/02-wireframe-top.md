@@ -6,8 +6,9 @@
 - コンテンツの正体は `content/*.json` + `scripts/build-content.mjs`。マーカー区間
   `<!-- BEGIN:キー --> … <!-- END:キー -->` は build で上書きされるため**手で編集しない**
   （キーの一覧は build-content.mjs の `RENDERERS` 定義。使い方は 07-update-guide.md）
-- CSS の初期状態は「可視」。GSAP は `gsap.from` で後から隠して見せるだけなので、
-  **JS 無効・GSAP CDN 断のどちらでも全セクションが素の HTML/CSS で読める**
+- CSS の初期状態は「可視」。`#seq` より下の段の登場は `js/motion.js`（GSAP 不使用）が、
+  画面のすぐ下に来た物だけを一瞬待たせて出す。**JS 無効・GSAP CDN 断のどちらでも
+  全セクションが素の HTML/CSS で読める**。決まりは 05-design-system.md 4章
 - 計測イベントの意味と一覧は 06-analytics.md
 
 ## ページ全体の並び
@@ -121,7 +122,7 @@ style で常時表示に倒す。
 | lead | `.stm-lead` 「建設・インフラ、クリエイティブ・テック、ライフスタイル。〜人と現場がより良く働く仕組みをつくります。」 |
 | データ | マーカー `hero-copy` ← `site.config.json` の `messaging`（heroTagline / heroLead / heroCtas） |
 | CTA | `.btn-stm` 「ククルFMの事業を見る」→ `#business`（計測なし）/ `.btn-stm--ghost` 「FDE・AI実装支援を見る」→ `/fde/`、`data-ga-event="click_fde_service"`（イベント名は `heroCtas[].gaEvent` でデータ側が持つ） |
-| 挙動 | 初期状態で可視。GSAP 到達後に `gsap.from`（trigger top 82%・once）でフェードイン。JS 無効でも読める |
+| 挙動 | 今の `index.html` にこの段は無い（文と相談ボタンは `#hero` の中へ移った）。登場の動きも無い |
 
 ## 4. #seq（シネマティックシーケンス / pin + scrub）
 
@@ -170,7 +171,7 @@ style で常時表示に倒す。
 | ステップ | `ol.fde-steps` > `.step-card`。01 Understand「現場と事業を理解する」/ 02 Build「仕組みを設計・実装する」/ 03 Embed「使われ続ける状態へ育てる」 |
 | データ | マーカー `fde-cross` + `fde-steps` ← `content/pillars.json` の `crossSection`（/fde/ の `fde-steps-detail` も同じデータから生成される） |
 | CTA | `.btn-fde` 「FDE・AI実装支援の詳細を見る」→ `/fde/`、`data-ga-event="click_fde_service"` |
-| 挙動 | 初期可視。`gsap.from` の reveal のみ（once）。要件どおり**4本目の柱ではなく3事業を横断する帯**として配置 |
+| 挙動 | 初期可視。登場は `js/motion.js`（1回だけ）。手順をつなぐ線は読む位置まで伸びる。要件どおり**4本目の柱ではなく3事業を横断する帯**として配置 |
 
 ## 6. #business（3本柱 → 7カード → 提供サービス）
 
@@ -204,7 +205,7 @@ style で常時表示に倒す。
 | 7カード | 小見出し「SERVICE LIST / 各事業のご紹介」。`#biz-scroller` > `.biz-grid` > `.biz-card`（**直書き・マーカーなし**）。01 DX SYSTEMS(/services/ai/・feat.AIバッジ) / 02 CONSTRUCTION / 03 INSPECTION & CLEANING / 04 TOOLS / 05 VIDEO & DOCUMENTS / 06 WEB & 3D DESIGN / 07 DOG SERVICES |
 | 提供サービス | 小見出し「WHAT WE PROVIDE / 提供サービス」（h3 `#svc-title`）。マーカー `services` ← `site.config.json` の `services`（8件、id は `svc-fde` 〜 `svc-lifestyle`）。**直後の `jsonld-services` マーカーと必ずセット**（画面に出していない内容を構造化データに書かないため、同一データから両方生成する） |
 | CTA計測 | なし（カードは通常リンク） |
-| 挙動 | 進捗線 `#biz-line` はデスクトップ(≥1200px)が ScrollTrigger scrub、モバイルは `initBizProgressMobile()` が scrollLeft 比率で更新。カード reveal は `.pillar-in` / `.biz-scroller` / `.svc-in` トリガーの `gsap.from`（once） |
+| 挙動 | 進捗線 `#biz-line` はデスクトップ(≥1200px)が ScrollTrigger scrub、モバイルは `initBizProgressMobile()` が scrollLeft 比率で更新。カードと行の登場は `js/motion.js`（1回だけ） |
 
 ## 7. #challenges（課題提起）
 

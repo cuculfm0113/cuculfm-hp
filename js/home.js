@@ -501,12 +501,7 @@
     /* ---------------- reduced-motion : 全て即時可視・静止 ---------------- */
     mm.add('(prefers-reduced-motion: reduce)', function () {
       gsap.set(['.giant-type .w', '.char-zoom', '.hero-top .brand', '.hero-nav > *',
-        '.biz-card', '.news-card',
-        '#about .abt-head', '#about .abt-col', '#contact .ct-in > *',
-        '.idx-group h3', '.idx-item', '.seq-cap',
-        '#fde-cross .fde-in > *', '.step-card', '.btn-fde',
-        '.pillar-card', '.svc-item', '.chal-card', '.chal-closing',
-        '.rm-item', '.btn-roadmap', '.uc-item', '.faq-item'],
+        '.idx-group h3', '.idx-item', '.seq-cap'],
         { clearProps: 'all' });
       gsap.set('#biz-line', { scaleX: 1 });
     });
@@ -553,69 +548,9 @@
       gsap.to('.hero-char-wrap', { yPercent: 8, ease: 'none', scrollTrigger: hp });
       gsap.to('.hero-sky', { yPercent: 4, ease: 'none', scrollTrigger: hp });
 
-      /* --- T5d : FDE横断セクション（3事業を横串に通す帯） --- */
-      gsap.from('#fde-cross .fde-in > *', {
-        y: 26, autoAlpha: 0, duration: 0.9, stagger: 0.1, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#fde-cross', start: 'top 78%', once: true }
-      });
-      gsap.from(['.step-card', '.btn-fde'], {
-        y: 34, autoAlpha: 0, duration: 0.85, stagger: 0.1, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '.fde-steps-in', start: 'top 82%', once: true }
-      });
-
-      /* --- T6 : BUSINESS ---
-         トリガーは #business ではなく .biz-scroller。3本柱が上に入って
-         セクションが長くなったため、#business 基準だと画面外で reveal が
-         終わってしまい、カードに到達したときには動きが残らない */
-      /* clearProps: インライン transform を残すと :hover の translate:0 -6px に勝ち続け、
-         カードが +40px ずれたまま固着して hover リフトも死ぬ */
-      gsap.from('.pillar-card', {
-        y: 40, autoAlpha: 0, duration: 0.85, stagger: 0.12, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '.pillar-in', start: 'top 80%', once: true }
-      });
-      gsap.from('.biz-card', {
-        y: 40, autoAlpha: 0, duration: 0.85, stagger: 0.12, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '.biz-scroller', start: 'top 85%', once: true }
-      });
-      gsap.from('.svc-item', {
-        y: 28, autoAlpha: 0, duration: 0.75, stagger: 0.06, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '.svc-in', start: 'top 85%', once: true }
-      });
-
-      /* --- T6b : 課題提起 / ロードマップ / 活用テーマ（T6 と同じ reveal パターン） --- */
-      gsap.from(['.chal-card', '.chal-closing'], {
-        y: 34, autoAlpha: 0, duration: 0.8, stagger: 0.07, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#challenges', start: 'top 80%', once: true }
-      });
-      gsap.from(['.rm-item', '.btn-roadmap'], {
-        y: 34, autoAlpha: 0, duration: 0.8, stagger: 0.1, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#roadmap', start: 'top 80%', once: true }
-      });
-      gsap.from('.uc-item', {
-        y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.05, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#usecases', start: 'top 82%', once: true }
-      });
-
-      /* --- T7 : NEWS 帯（T6 と同じ reveal パターン。clearProps も同じ理由で必須） --- */
-      gsap.from('.news-card', {
-        y: 40, autoAlpha: 0, duration: 0.85, stagger: 0.1, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#news', start: 'top 82%', once: true }
-      });
-
-      /* --- T8 : ABOUT / CONTACT（昇格で移植。T6/T7 と同じ reveal パターン。
-             深リンク #contact 着地時は start 通過済みのため refresh 時に即発火する） --- */
-      gsap.from(['#about .abt-head', '#about .abt-col'], {
-        y: 40, autoAlpha: 0, duration: 0.85, stagger: 0.12, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#about', start: 'top 78%', once: true }
-      });
-      gsap.from('.faq-item', {
-        y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.06, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#faq', start: 'top 82%', once: true }
-      });
-      gsap.from('#contact .ct-in > *', {
-        y: 34, autoAlpha: 0, duration: 0.8, stagger: 0.08, ease: 'power2.out', clearProps: 'transform',
-        scrollTrigger: { trigger: '#contact', start: 'top 80%', once: true }
-      });
+      /* #seq より下の段の登場は /js/motion.js が持つ（ScrollTrigger で書かない）。
+         ロードマップの開閉でページの高さが変わっても開始位置がずれず、段の上端で一斉に終わらない。
+         同じ要素を両方で動かすと、透明のまま残ることがある。 */
 
       /* mm コンテキスト破棄時に登録簿を空にする（破棄済み tween への play/pause を防ぐ） */
       return function () { heroLoops.length = 0; };

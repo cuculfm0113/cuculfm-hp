@@ -12,6 +12,7 @@
 | 下層の既存基盤 | `services/style.css` | FDE、会社概要、privacy、Insights一覧・記事、サービスなど29ページ |
 | 主要下層の新UI | `css/pages.css` | `/fde/`、`/about/`、`/insights/` の3ページのみ |
 | トップのUI・演出制御 | `js/home.js` | ナビ、INDEX、音、テーマ、スクロール・GSAP、3D/SVGの切替調整 |
+| 下の段と下層の登場の動き | `js/motion.js` | トップの `#seq` より下、下層15ページ。CSSだけの動きは `home-ui.css` / `services/style.css` の末尾 |
 | 3D描画 | `js/character.js` | GLB、マテリアル・照明、カメラ、歩行、描画停止・復帰 |
 | 問い合わせ | `contact/form-handler.js` | 検証、Netlify Forms POST、送信状態、結果通知 |
 
@@ -102,6 +103,13 @@ CSSの読み込み順は、トップが **brand → home → home-ui**、主要�
 - `#hero` / `#seq`、キャラクター用DOM、カメラ経路・ターン・歩行アニメーションは保護対象。`body` / `main` / `section` の祖先にtransform・filter・perspectiveを付けない。
 - INDEX内の同一ページリンクは `#...` + `data-scroll`。モーダルを閉じ、背景ロックを解除してから目的位置へフォーカスを移す。
 - reduced-motionはCSSとJSの両方で追従。本文を非表示にしたまま残さず、3Dが使えない場合はSVGへ戻す。主要下層の星・月・ギャラリーにも設定を適用する。
+- 登場の動きは `js/motion.js` に一本化し、次の決まりを守る。
+  - 動かすのは濃さと、下から12pxの移動だけ。0.45秒、1回きり。並んだ物は0.06秒ずつ、4個目まで。点滅・往復・拡大・回転・横移動は使わない。
+  - 問い合わせフォーム、電話・相談のボタン、地図、動画、横に流れる写真、最初の画面、記事の本文は対象にしない。
+  - 隠すのは画面のすぐ下まで来た物だけ。CSSやHTMLに `opacity:0` を書かない。JSが動かなくても全部見える状態を保つ。
+  - `#seq` より下の段に `gsap.from` を足さない。同じ要素を2つの仕組みで動かすと透明のまま残る。
+  - 手順とロードマップをつなぐ黄色い線は、読む位置（画面の高さの62%）まで伸びる。FAQとロードマップは開くたびに0.2秒で出す（`::details-content` に付ける。中身の要素に付けると2回目から動かない）。
+  - 新しいページで使う時は `<script src="/js/motion.js" defer></script>` を生成区間の外（`</head>` の直前）に入れ、`scripts/test-build-content.mjs` の `MOTION_PAGES` に足す。
 - 既存下層には全体の `ul { list-style:none }` がない。新しいリストはマーカーと余白を明示する。
 - 原文の `<br>` はカード幅に合わないことがある。改行の非表示で自然に流し、固定コピー自体は変更しない。
 
