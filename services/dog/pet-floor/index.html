@@ -100,7 +100,8 @@
                     </svg>
                     <span>TOP に戻る</span>
                 </a>
-                <div class="header-logo">CUCUL FM</div>
+                <a href="../../../index.html" class="header-logo">CUCUL FM</a>
+                <a class="header-cta" href="/?from=pet-floor#contact" data-ga-event="click_consultation_cta">相談する</a>
             </div>
         </div>
     </header>
@@ -142,7 +143,7 @@
             <p class="section-label">OVERVIEW</p>
             <h2 class="section-title">製品概要</h2>
             <p class="pet-floor-lead">
-                犬の専門店CUCUL・施工を担うCUCUL＊FMがお勧めするペットの床は、フローリング表面にペットの歩行に配慮した適度なグリップ性を与えるUVフロアコーティングです。滑りやすい床に起因しやすいケガのリスク低減に寄与しつつ、
+                協力店の for all dogs CUCUL（犬の専門店）と、施工を担うククルFMがお勧めするペットの床は、フローリング表面にペットの歩行に配慮した適度なグリップ性を与えるUVフロアコーティングです。滑りやすい床に起因しやすいケガのリスク低減に寄与しつつ、
                 シミやキズから床材を守り、日々のお掃除で清潔さを保ちやすくします。
             </p>
         </div>
@@ -150,7 +151,7 @@
 
     <!--
       ビフォーアフター画像の差し替え:
-      1) このフォルダ内 images/ に写真を置く（例: ba-01-before.png / ba-01-after.png）
+      1) このフォルダ内 images/ に写真を置く（例: ba-01-before.webp / ba-01-after.webp。元の .png も残す）
       2) 前後が逆のときはファイル名を入れ替えるか、src のパスを入れ替える
       3) セットを増やす場合は .pet-floor-ba-row をブロックごと複製し、ファイル名を ba-02-* のように揃える
     -->
@@ -165,14 +166,14 @@
                 <figure class="pet-floor-ba-pane">
                     <p class="pet-floor-ba-label">BEFORE</p>
                     <div class="pet-floor-ba-frame">
-                        <img src="images/ba-01-before.png" alt="施工前のフローリング" width="800" height="600" loading="lazy" class="pet-floor-ba-img">
+                        <img src="images/ba-01-before.webp" alt="施工前のフローリング" width="800" height="600" loading="lazy" decoding="async" class="pet-floor-ba-img">
                     </div>
                     <figcaption class="pet-floor-ba-caption">施工前</figcaption>
                 </figure>
                 <figure class="pet-floor-ba-pane">
                     <p class="pet-floor-ba-label pet-floor-ba-label--after">AFTER</p>
                     <div class="pet-floor-ba-frame">
-                        <img src="images/ba-01-after.png" alt="施工後のフローリング（コーティング仕上げ）" width="800" height="600" loading="lazy" class="pet-floor-ba-img">
+                        <img src="images/ba-01-after.webp" alt="施工後のフローリング（コーティング仕上げ）" width="800" height="600" loading="lazy" decoding="async" class="pet-floor-ba-img">
                     </div>
                     <figcaption class="pet-floor-ba-caption">施工後</figcaption>
                 </figure>
@@ -182,8 +183,8 @@
 
     <!--
       施工中ギャラリー（自動で横に流れる）
-      並べ替え: 下の <img> の並びを入れ替える／または images/process-NN.png の番号を整理
-      枚数を増やす: process-12.png を追加し、両方の .pet-floor-process__group 内に同じ順で <img> を追加
+      並べ替え: 下の <img> の並びを入れ替える／または images/process-NN.webp の番号を整理
+      枚数を増やす: process-12.webp を追加し、両方の .pet-floor-process__group 内に同じ順で <img> を追加
       速度: pet-floor.css の --pet-floor-process-duration を変更（秒）
     -->
     <section class="content-section pet-floor-process-section">
@@ -196,30 +197,30 @@
             <div class="pet-floor-process__viewport">
                 <div class="pet-floor-process__track">
                     <div class="pet-floor-process__group">
-                        <figure class="pet-floor-process__item"><img src="images/process-01.png" alt="施工中（養生・準備）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-02.png" alt="施工中（養生）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-03.png" alt="施工中（サッシまわり）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-04.png" alt="施工中（細部養生）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-05.png" alt="施工中（下地仕上げ）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-06.png" alt="施工中（塗布）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-07.png" alt="施工中（コーティング塗布）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-08.png" alt="施工中（UV硬化）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-09.png" alt="施工中（仕上げ拭き）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-10.png" alt="施工中（研磨・清掃）" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-11.png" alt="施工完了直後の艶" width="640" height="400" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-01.webp" alt="施工中（養生・準備）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-02.webp" alt="施工中（養生）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-03.webp" alt="施工中（サッシまわり）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-04.webp" alt="施工中（細部養生）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-05.webp" alt="施工中（下地仕上げ）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-06.webp" alt="施工中（塗布）" width="576" height="323" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-07.webp" alt="施工中（コーティング塗布）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-08.webp" alt="施工中（UV硬化）" width="768" height="1024" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-09.webp" alt="施工中（仕上げ拭き）" width="1024" height="576" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-10.webp" alt="施工中（研磨・清掃）" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-11.webp" alt="施工完了直後の艶" width="768" height="1024" loading="lazy" decoding="async"></figure>
                     </div>
                     <div class="pet-floor-process__group" aria-hidden="true">
-                        <figure class="pet-floor-process__item"><img src="images/process-01.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-02.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-03.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-04.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-05.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-06.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-07.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-08.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-09.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-10.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
-                        <figure class="pet-floor-process__item"><img src="images/process-11.png" alt="" width="640" height="400" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-01.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-02.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-03.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-04.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-05.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-06.webp" alt="" width="576" height="323" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-07.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-08.webp" alt="" width="768" height="1024" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-09.webp" alt="" width="1024" height="576" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-10.webp" alt="" width="1024" height="768" loading="lazy" decoding="async"></figure>
+                        <figure class="pet-floor-process__item"><img src="images/process-11.webp" alt="" width="768" height="1024" loading="lazy" decoding="async"></figure>
                     </div>
                 </div>
             </div>
@@ -244,13 +245,14 @@
     <!--
       事例動画: 再生互換のため H.264 の case-video.mp4 を使用
       差し替え: 同名で上書きするか、下の source を差し替え
-      サムネイル: images/case-video-poster.png
+      サムネイル: images/case-video-poster.webp
+      読み込み: 画面に近づくまで動画は読み込まない（preload="none"。再生の開始・停止は末尾の script）
     -->
     <section class="content-section pet-floor-cases-section">
         <div class="container">
             <p class="section-label">CASE STUDIES</p>
             <h2 class="section-title">ペットの床の効果</h2>
-            <p class="section-description pet-floor-cases-intro">施工後の廊下の様子を動画でご覧ください。音声なし・自動でループ再生します。</p>
+            <p class="section-description pet-floor-cases-intro">施工後の廊下の様子を動画でご覧ください。音声なし・画面に入るとループ再生します。</p>
 
             <div class="pet-floor-cases pet-floor-cases--single">
                 <article class="pet-floor-case pet-floor-case--video">
@@ -258,12 +260,12 @@
                         <video
                             id="pet-floor-case-video"
                             class="pet-floor-case__video"
-                            autoplay
+                            controls
                             muted
                             loop
                             playsinline
-                            preload="auto"
-                            poster="images/case-video-poster.png"
+                            preload="none"
+                            poster="images/case-video-poster.webp"
                             aria-label="ペットの床施工後の廊下。小型犬が艶のあるフローリングを歩く様子"
                         >
                             <source src="images/case-video.mp4" type="video/mp4">
@@ -341,7 +343,7 @@
         <div class="container">
             <div class="pet-floor-midcta">
                 <p>滑りやすさが気になったら、まずは無料の現地調査から。</p>
-                <a href="../../../index.html#contact" class="cta-button">無料お見積り・現地調査を相談する
+                <a href="/?from=pet-floor#contact" class="cta-button" data-ga-event="click_consultation_cta">無料お見積り・現地調査を相談する
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </a>
             </div>
@@ -420,7 +422,7 @@
         <div class="container">
             <h2 class="cta-title">お見積り・ご相談</h2>
             <p class="cta-text">ペットの床の導入について、お気軽にお問い合わせください。</p>
-            <a href="../../../index.html#contact" class="cta-button">
+            <a href="/?from=pet-floor#contact" class="cta-button" data-ga-event="click_consultation_cta">
                 お問い合わせ
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -435,49 +437,67 @@
         </div>
     </footer>
     <script>
+    /* 施工例の動画: 画面に近づいたら読み込んで再生し、離れたら止める。
+       ・HTML 側は preload="none" + controls。スクリプトが動かない環境では手動で再生できる
+       ・「視差効果を減らす」設定のときは自動再生せず、操作ボタンを出したままにする
+       ・再生できない環境では静止画（poster）だけを見せる */
     (function () {
         var wrap = document.getElementById('pet-floor-video-wrap');
         var video = document.getElementById('pet-floor-case-video');
         if (!wrap || !video) return;
 
+        var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var near = false;
+
         function posterOnly() {
             wrap.classList.add('pet-floor-case__video-wrap--poster-only');
         }
 
-        video.muted = true;
-        video.defaultMuted = true;
-        video.volume = 0;
-        if ('playsInline' in video) video.playsInline = true;
-        video.setAttribute('playsinline', '');
-        video.setAttribute('webkit-playsinline', '');
-
-        function tryPlay() {
-            if (wrap.classList.contains('pet-floor-case__video-wrap--poster-only')) return;
-            var p = video.play();
-            if (p !== undefined && typeof p.catch === 'function') p.catch(function () {});
-        }
-
+        /* 読み込みの失敗は、video ではなく最後の source に届くことがある */
         video.addEventListener('error', posterOnly);
-
-        video.addEventListener('canplay', function onCanPlay() {
-            tryPlay();
-            video.removeEventListener('canplay', onCanPlay);
-        }, { once: true });
-
-        if ('IntersectionObserver' in window) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (e) {
-                    if (e.isIntersecting) tryPlay();
-                });
-            }, { threshold: 0.15 });
-            io.observe(video);
-        }
-
-        document.addEventListener('visibilitychange', function () {
-            if (!document.hidden && video.readyState >= 2) tryPlay();
+        Array.prototype.forEach.call(video.querySelectorAll('source'), function (source) {
+            source.addEventListener('error', posterOnly);
         });
 
-        tryPlay();
+        video.muted = true;
+        video.defaultMuted = true;
+        video.setAttribute('webkit-playsinline', '');
+        video.controls = reduced;
+
+        function tryPlay() {
+            if (reduced || !near || document.hidden) return;
+            if (wrap.classList.contains('pet-floor-case__video-wrap--poster-only')) return;
+            var p = video.play();
+            if (p !== undefined && typeof p.catch === 'function') {
+                p.catch(function (err) {
+                    /* 省電力モードなどで自動再生を断られたら、手動で再生できるようにする */
+                    if (err && err.name === 'NotAllowedError') video.controls = true;
+                });
+            }
+        }
+
+        function setNear(isNear) {
+            if (isNear === near) return;
+            near = isNear;
+            if (near) tryPlay();
+            else video.pause();
+        }
+
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (entries) {
+                setNear(entries[entries.length - 1].isIntersecting);
+            }, { rootMargin: '200px 0px' }).observe(wrap);
+        } else {
+            var check = function () {
+                var r = wrap.getBoundingClientRect();
+                setNear(r.bottom > -200 && r.top < window.innerHeight + 200);
+            };
+            window.addEventListener('scroll', check, { passive: true });
+            window.addEventListener('resize', check);
+            check();
+        }
+
+        document.addEventListener('visibilitychange', tryPlay);
     })();
     </script>
 </body>

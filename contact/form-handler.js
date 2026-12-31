@@ -15,6 +15,14 @@
    から読む。中身は content/site.config.json から build-content.mjs が生成する。
    見つからない場合は下の DEFAULTS で動く。
 
+   相談元ごとの文面:
+   ・各ページの「相談する」は /?from=キー#contact で来る。キーが contact.contexts に
+     あるときだけ、見出し・例文・ご相談の種類・入力例を差し替える
+   ・from が無い・知らないキーのときは、文面を何も変えない
+   ・hidden の source には、どのページから来たかを入れる（通知メールに載る）。
+     from が無くても、サイト内のページから来たことが分かればそのパスを入れる。
+     直接来た人は、静的HTMLの初期値「トップ（事業の指定なし）」のまま
+
    検証の方針:
    ・HTML には required / type="email" を残してある = JS 無効でもブラウザが検証する
    ・JS が動くときは noValidate を立てて、この中の検証とインライン表示に切り替える
@@ -27,6 +35,7 @@
     var DEFAULTS = {
         formName: 'contact',
         honeypot: 'bot-field',
+        contexts: {},
         messages: {
             required: '入力してください',
             requiredSelect: '選択してください',
@@ -43,6 +52,7 @@
     var inFlight = false;
 
     var CFG = readConfig();
+    var contextKey = readContextKey();
 
     /* ----------------------------------------------------------------------
        設定の読み込み
@@ -62,11 +72,108 @@
             return {
                 formName: raw.formName || DEFAULTS.formName,
                 honeypot: raw.honeypot || DEFAULTS.honeypot,
-                messages: messages
+                messages: messages,
+                contexts: raw.contexts || DEFAULTS.contexts
             };
         } catch (e) {
             return DEFAULTS;
         }
+    }
+
+    /* ----------------------------------------------------------------------
+       相談元ごとの文面（/?from=キー#contact）
+       ---------------------------------------------------------------------- */
+    /** URL の from。contexts に自前で持つキーだけを通す（__proto__ や toString は無視） */
+    function readContextKey() {
+        var m = /[?&]from=([a-z0-9-]+)(?:&|$)/.exec(window.location.search);
+        return m && Object.prototype.hasOwnProperty.call(CFG.contexts, m[1]) ? m[1] : '';
+    }
+
+    /** 直前に見ていたサイト内のページのパス。トップ・外部サイト・不明のときは空 */
+    function referrerPath() {
+        var origin = window.location.origin + '/';
+        var ref = document.referrer || '';
+        var path = ref.indexOf(origin) === 0 ? ref.slice(origin.length - 1).split(/[?#]/)[0] : '';
+        return path === '/' || path === '/index.html' ? '' : path;
+    }
+
+    /**
+     * どのページからの相談か。実際に押されたページ（記事など）が分かればそのパス、
+     * 分からなければその事業のページ。事業の指定も無ければ静的HTMLの初期値のまま
+     */
+    function applySource(form, context) {
+        var source = form.querySelector('input[name="source"]');
+        var path = referrerPath() || (context ? context.path : '');
+        if (source && path) { source.value = (context ? context.label : '事業の指定なし') + '（' + path + '）'; }
+    }
+
+    /** 行の配列を、文字のまま（HTML として解釈させずに）改行つきで入れる */
+    function setLines(el, lines) {
+        el.textContent = '';
+        lines.forEach(function (line, i) {
+            if (i) { el.appendChild(document.createElement('br')); }
+            el.appendChild(document.createTextNode(line));
+        });
+    }
+
+    function applyContextCopy(context) {
+        var section = document.getElementById('contact');
+        var heading = section && section.querySelector('.ct-heading');
+        var olds = section ? section.querySelectorAll('.ct-body') : [];
+        if (!heading || !olds.length) { return; }
+        setLines(heading, context.heading);
+        context.body.forEach(function (lines) {
+            var p = document.createElement('p');
+            p.className = 'ct-body';
+            setLines(p, lines);
+            olds[0].parentNode.insertBefore(p, olds[0]);
+        });
+        if (context.shopTel) { olds[0].parentNode.insertBefore(shopTelLink(context.shopTel), olds[0]); }
+        Array.prototype.forEach.call(olds, function (el) { el.parentNode.removeChild(el); });
+        if (context.callNote) { addCallNote(section, context.callNote); }
+    }
+
+    /** 店（協力店）へ電話するボタン。本文の最後の段落＝店の案内のすぐ下に置く */
+    function shopTelLink(tel) {
+        var a = document.createElement('a');
+        a.className = 'btn-shop-tel';
+        a.setAttribute('href', tel.href);
+        a.setAttribute('data-ga-event', 'click_phone');
+        a.textContent = tel.label;
+        return a;
+    }
+
+    /** 店の電話と並ぶときだけ、もとからある CALL ボタンが会社の番号だと分かる一言を上に添える */
+    function addCallNote(section, text) {
+        var call = section.querySelector('.btn-call');
+        if (!call) { return; }
+        var note = document.createElement('p');
+        note.id = 'ct-call-note';
+        note.className = 'ct-call-note';
+        note.textContent = text;
+        call.setAttribute('aria-describedby', note.id);
+        call.parentNode.insertBefore(note, call);
+    }
+
+    /** 入力欄の側。送信後の reset で初期値へ戻るので、そのたびに入れ直す */
+    function applyFields(form) {
+        var context = contextKey ? CFG.contexts[contextKey] : null;
+        var subject = document.getElementById('subject');
+        var message = document.getElementById('message');
+        applySource(form, context);
+        if (!context) { return; }
+        if (subject) { subject.value = context.subject; }
+        if (message) { message.setAttribute('placeholder', context.messagePlaceholder); }
+    }
+
+    /** フォーム系イベントの共通パラメータ。相談元が分かるときだけ form_context を足す */
+    function formParams(extra) {
+        var params = { form_name: CFG.formName };
+        if (contextKey) { params.form_context = contextKey; }
+        for (var k in extra) {
+            if (Object.prototype.hasOwnProperty.call(extra, k)) { params[k] = extra[k]; }
+        }
+        return params;
     }
 
     /* ----------------------------------------------------------------------
@@ -220,7 +327,7 @@
             button.textContent = msgs.submitting;
         }
 
-        track('contact_form_submit', { form_name: CFG.formName });
+        track('contact_form_submit', formParams());
 
         var controller = new AbortController();
         var timedOut = false;
@@ -250,17 +357,17 @@
             if (!res.ok) { throw new Error('HTTP ' + res.status); }
             finishRequest();
             form.reset();
+            applyFields(form);
             controlsOf(form).forEach(clearError);
             showMessage(form, 'success', msgs.success);
-            track('contact_form_success', { form_name: CFG.formName });
+            track('contact_form_success', formParams());
         }).catch(function (err) {
             finishRequest();
             // 通信エラー・タイムアウトでは入力を残す。自動再送はしない。
             showMessage(form, 'error', msgs.failure);
-            track('contact_form_error', {
-                form_name: CFG.formName,
+            track('contact_form_error', formParams({
                 error_message: timedOut ? 'Request timed out after 20000ms' : String((err && err.message) || err)
-            });
+            }));
         });
     }
 
@@ -270,6 +377,9 @@
     function initContactForm() {
         var form = document.getElementById('contactForm');
         if (!form) { return; }
+        // 文面の差し替えは送信方法に関係ないので、下の古いブラウザの分岐より先に行う。
+        if (contextKey) { applyContextCopy(CFG.contexts[contextKey]); }
+        applyFields(form);
         // 古いブラウザでは静的HTMLの標準POST・標準バリデーションを維持する。
         if (typeof fetch !== 'function' || typeof AbortController !== 'function') { return; }
 

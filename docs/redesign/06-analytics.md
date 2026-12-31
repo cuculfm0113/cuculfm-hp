@@ -31,9 +31,9 @@ GTM 運用時に無条件で呼ぶと GTM のトリガーと二重に計上さ�
 | `contact_form_submit` | 送信ボタン押下で、入力チェックを通過した | `contact/form-handler.js` |
 | `contact_form_success` | 送信が成功した（HTTP 2xx） | `contact/form-handler.js` |
 | `contact_form_error` | 送信が失敗した（要件の一覧には無いが、失敗が無言で消えるのを避けるため追加） | `contact/form-handler.js` |
-| `click_phone` | `tel:` リンクのクリック | `js/analytics.js`（自動判定）＋ `data-ga-event` |
+| `click_phone` | `tel:` リンクのクリック（協力店の番号 `tel:0277541311` も含む。`link_url` で見分ける） | `js/analytics.js`（自動判定）＋ `data-ga-event` |
 | `click_email` | `mailto:` リンクのクリック | 同上 |
-| `click_consultation_cta` | 「相談する」系のCTA（各ページのヘッダー・CTAセクション） | `data-ga-event`（トップ・/fde/・/about/・/privacy/・記事全ページ） |
+| `click_consultation_cta` | 「相談する」系のCTA（各ページのヘッダー・CTAセクション） | `data-ga-event`（トップ・/fde/・/about/・/privacy/・各事業ページ・記事全ページ） |
 | `click_fde_service` | /fde/ への導線リンク | `data-ga-event`（トップ・記事・/services/ai/・/services/web/ ほか） |
 | `click_roadmap` | 「自社に合わせた進め方を相談する」 | `data-ga-event`（トップ・/fde/） |
 | `scroll_depth_50` | ページを50%まで読み進めた（1回だけ） | `js/analytics.js` |
@@ -42,7 +42,12 @@ GTM 運用時に無条件で呼ぶと GTM のトリガーと二重に計上さ�
 送信するパラメータ:
 
 - クリック系: `link_url`（href）、`link_text`（表示文言・先頭80文字）
-- フォーム系: `form_name`（`contact`）、失敗時は `error_message`
+- フォーム系: `form_name`（`contact`）、失敗時は `error_message`。
+  `/?from=キー#contact` で来た人の送信（`contact_form_submit` / `success` / `error`）には
+  `form_context`（`inspection`・`dog` などのキー）も付く。キーなしのときは付かない
+
+どのページからの相談かは、計測とは別に通知メールの `source` 欄にも載る（02-wireframe-top.md の 13）。
+`source` はキーなしでも入る（サイト内のページから来たら「事業の指定なし（/fde/）」、直接来たら「トップ（事業の指定なし）」）。
 
 ## クリック計測の付け方
 

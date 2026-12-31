@@ -1,7 +1,7 @@
 # 10. 解説記事テンプレート（/blog/ai-guide/）— 判断と更新手順
 
 2026-09-24。対象は `/blog/ai-guide/` の解説記事（AIツールの特徴・料金・比較など）。
-既存の `/blog/inspection/`・`/blog/dog/` は `scripts/build_blog.py` のまま変更していない。
+`/blog/inspection/`・`/blog/dog/` は `scripts/build_blog.py` で出力する（手順は [../blog-editorial.md](../blog-editorial.md)）。
 
 ## 1. なぜ別テンプレートにしたか
 
@@ -32,7 +32,7 @@
 
 | 役割 | ファイル |
 |---|---|
-| HTMLの出力 | `scripts/build_blog_guide.py`（`build_blog.py` の `parse_md` / `md_to_html` を再利用） |
+| HTMLの出力 | `scripts/build_blog_guide.py`（原稿の読み取り・公開URL・画像サイズ・WebP への差し替え・favicon と計測タグは `build_blog.py` の関数を使う） |
 | 見た目 | `blog/ai-guide/guide.css`（読み込み順：`blog/style.css` → `css/brand.css` → `guide.css`） |
 | 補助スクリプト | `blog/ai-guide/guide.js`（目次の現在地、狭い画面で目次を閉じる、表の横スクロール案内） |
 | 記事一覧のカード | `scripts/cardgen/gen-mtg-cards.mjs` の `ai-guide` カテゴリ |
@@ -48,10 +48,11 @@
 1. `blog/ai-guide/<slug>.md` を置く（見出しブロックは既存記事と同じ：`# タイトル`、アイキャッチ画像、`**公開日**`・`**カテゴリ**`・`**著者**`・`**概要**`、`---`）
 2. 画像は `images/blog/<slug>/` に置き、本文からは `../../images/blog/<slug>/ファイル名` で参照する
    - 画像の直後の行を `*説明文*` にすると、図の説明（figcaption）になる
-   - 末尾の「問い合わせリンクだけの段落」とその直前の段落は、相談導線の枠になる
+   - 原稿には `.png` のパスを書く。同じ場所に `.webp` があれば、ページの `<img>` は `.webp` になる（`og:image`・`twitter:image`・構造化データは `.png` のまま）
+   - 末尾の「問い合わせリンクだけの段落」とその直前の段落は、相談導線の枠になる。リンク先は `/?from=ai-guide#contact`（トップのフォームの見出し・例文・種類がAI相談用に切り替わる）。目次の下の小さな「相談する」も同じ行き先で、こちらは `CONTACT_HREF` で決まる
    - `## 関連記事` の箇条書きは、関連記事カードになる
    - 文字の多い図（年表など）は幅760pxで作る。本文幅（最大720px）でもスマホ幅（約350px）でも読める大きさになる。幅1200pxの図はスマホで文字が5px前後まで縮む
-3. `python3 scripts/build_blog_guide.py blog/ai-guide/<slug>.md`
+3. `python3 scripts/make-webp.py`（`.png` のとなりに `.webp` を作る。Pillow が必要）→ `python3 scripts/build_blog_guide.py blog/ai-guide/<slug>.md`
 4. 記事一覧 `articles/index.html` にカードを追加し、カード画像を生成する
    `python3 -m http.server 8123` を起動した状態で `cd scripts/cardgen && node gen-mtg-cards.mjs <slug>`
 5. `node scripts/generate-sitemap.mjs` → `node scripts/test-build-content.mjs`
@@ -69,7 +70,7 @@ Safari・Firefox・実機は未確認。
 2026-09-24 追加。AIツールの記事は、2週間ごとに公式の更新履歴・料金ページを確認し、大きな変更があれば改訂版を出す（台帳：Claudeプロジェクトの `claude/記事更新台帳.md`）。
 
 1. `blog/ai-guide/<slug>.md` の見出しブロックに、`**公開日**` の次の行として `**更新日**: YYYY.MM.DD` を足す（公開日は変えない）
-2. 本文を直し、`python3 scripts/build_blog_guide.py blog/ai-guide/<slug>.md`
+2. 本文を直し、`python3 scripts/build_blog_guide.py blog/ai-guide/<slug>.md`（画像を足した・差し替えたときは、先に `python3 scripts/make-webp.py`）
    - 更新日は、記事上部の「更新日」と、構造化データの `dateModified` に入る。`**更新日**` がない記事は、今までどおり公開日だけを表示する
 3. `node scripts/generate-sitemap.mjs` → `node scripts/test-build-content.mjs`
 4. `main` に反映したあと、Google Search Consoleの「URL検査」に `.html` を外したURLを貼り、「インデックス登録をリクエスト」を押す

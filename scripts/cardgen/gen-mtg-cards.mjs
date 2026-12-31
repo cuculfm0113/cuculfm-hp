@@ -19,10 +19,10 @@ const CATS = {
   'ai-guide': { label: 'AIツール', color: '250,196,88', en: 'AI GUIDE' },
 };
 const CARDS = [
-  // --- 調査・清掃 (photo×5=無加工写真, procedural×4) ---
+  // --- 調査・清掃 (photo×5=写真そのまま。番号などは元写真の側で塗りつぶし済み, procedural×4) ---
   { slug: 'sewer-camera-methods', cat: 'inspection', num: 1, seed: 0x51C1,
     name: '管の眼', flavor: '「どこまで入り、何を記録するか。\n方式は目的が決める。」',
-    template: 'photoPlain', photo: '/images/gallery/pipe-interior-camera.png', crop: { cx: .5, cy: .5, zoom: 1 } },
+    template: 'photoPlain', photo: '/images/gallery/pipe-interior-camera.png', crop: { cx: .568, cy: .5, zoom: 1 } },
   { slug: 'sewer-damage-report', cat: 'inspection', num: 2, seed: 0x52C2,
     name: '損傷の記号', flavor: '「記号は現場の言葉。\n写真がその証人となる。」',
     template: 'photoPlain', photo: '/images/gallery/pipe-circular-inspection.png', crop: { cx: .5, cy: .5, zoom: 1 } },

@@ -2497,7 +2497,7 @@ html {
     scroll-padding-top: 88px;
 }
 
-/* ---- ヘッダーの「相談する」（/fde/ ・/about/ のみ。他ページのヘッダーは不変） ---- */
+/* ---- ヘッダーの「相談する」（/fde/ ・/about/ と、事業ページ・ペットの床） ---- */
 .header-cta {
     display: inline-flex;
     align-items: center;
@@ -3935,3 +3935,48 @@ html {
         scroll-behavior: auto !important;
     }
 }
+
+/* ==========================================================================
+   下水道（/services/inspection/）・建設（/services/construction/）の上部
+   見出しの地域名と、対応地域・電話・所在地の一覧（.spec-table の小さい版）
+   ========================================================================== */
+/* 見出し・住所を言葉の途中で折り返さない */
+.service-hero .phrase { display: inline-block; }
+.hero-title-area {
+    display: block;
+    margin-top: 0.5em;
+    font-size: clamp(1rem, 2.2vw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+}
+.spec-table--contact {
+    max-width: 600px;
+    margin-top: 28px;
+}
+.spec-table--contact .spec-row {
+    grid-template-columns: 5em minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    padding: 0.6em 0;
+}
+.spec-table--contact dd { line-height: 1.7; }
+.spec-table--contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.spec-table--contact + .hero-actions { margin-top: 24px; }
+@media (max-width: 359px) {
+    .spec-table--contact .spec-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+}
+
+/* 事業ページのヘッダーの「相談する」を 12px 以上で読めるようにする
+   （/fde/ ・/about/ は css/pages.css の指定が優先されるので変わらない） */
+.header-cta { font-size: 0.75rem; }
