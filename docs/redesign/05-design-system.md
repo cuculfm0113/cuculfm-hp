@@ -112,6 +112,7 @@ CSSの読み込み順は、トップが **brand → home → home-ui**、主要�
   - 新しいページで使う時は `<script src="/js/motion.js" defer></script>` を生成区間の外（`</head>` の直前）に入れ、`scripts/test-build-content.mjs` の `MOTION_PAGES` に足す。
 - 既存下層には全体の `ul { list-style:none }` がない。新しいリストはマーカーと余白を明示する。
 - 原文の `<br>` はカード幅に合わないことがある。改行の非表示で自然に流し、固定コピー自体は変更しない。
+- 見出しで最後の1文字だけ次の行に落ちる時は、`<wbr>`（折り返して良い場所の印）と `word-break:keep-all` を組で使う。トップは `challenges` / `roadmap` / `usecases` の `headingPhrases`、下層は `.keep-words` を付けて手で `<wbr>` を入れる。`.keep-words` だけ付けて `<wbr>` を入れ忘れると、長い語が途中で折れる。
 
 ## 5. 画像と検証
 

@@ -259,6 +259,8 @@ git add . && git commit -m "chore: 会社情報を更新" && git push   # main �
 | 記事（Insights）の一覧・著者・公開日・関連記事 | `content/insights.json` |
 | ナビ・問い合わせフォームの項目・提供サービス | `content/site.config.json` |
 
+ロードマップ・活用テーマ・課題提起の3つは、`heading`（見出しの文）を直したら、すぐ下の `headingPhrases`（折り返して良い場所で切った文）も同じ文に直す。つないだ文が違うと、生成がエラーで止まって教える。
+
 編集後は必ず:
 
 ```bash

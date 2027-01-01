@@ -3946,6 +3946,9 @@ html {
    ========================================================================== */
 /* 見出し・住所を言葉の途中で折り返さない */
 .service-hero .phrase { display: inline-block; }
+/* 折り返しを <wbr> と句読点だけにする（下層全体の見出し・ボタン用）。
+   break-word だと、拡大した時に一番長い語の幅まで枠が広がって横にはみ出す */
+.keep-words { word-break: keep-all; line-break: strict; overflow-wrap: anywhere; }
 .hero-title-area {
     display: block;
     margin-top: 0.5em;
