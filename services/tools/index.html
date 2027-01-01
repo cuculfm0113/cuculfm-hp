@@ -150,6 +150,9 @@
             font-weight: 700;
             transition: all 0.3s ease;
         }
+        @media (max-width: 480px) {
+            .inquiry-button { padding-inline: 20px; }
+        }
         .inquiry-button:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
@@ -234,7 +237,7 @@
                         </div>
                     </div>
                     <div class="product-info">
-                        <h3>東京都型マンホール鍵</h3>
+                        <h3 class="keep-words">東京都型<wbr>マンホール鍵</h3>
                         <p class="product-description">
                             東京都規格のマンホール蓋の開閉作業に特化した専門工具。
                             現場作業員の安全性と作業効率を大幅に向上させる、ククルFMオリジナル製品です。
@@ -249,8 +252,8 @@
                             </ul>
                         </div>
                         <p class="product-price">価格：お問い合わせください <small>（法人様向け）</small></p>
-                        <a href="/?from=tools#contact" class="inquiry-button" data-ga-event="click_consultation_cta">
-                            お問い合わせ・見積り依頼
+                        <a href="/?from=tools#contact" class="inquiry-button keep-words" data-ga-event="click_consultation_cta">
+                            <span>お問い合わせ・<wbr>見積り依頼</span>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M5 12H19M19 12L12 5M19 12L12 19"/>
                             </svg>
@@ -314,7 +317,7 @@
     <!-- CTA -->
     <section class="cta-section">
         <div class="container">
-            <h2 class="cta-title">製品のお問い合わせ・見積り依頼</h2>
+            <h2 class="cta-title keep-words">製品の<wbr>お問い合わせ・<wbr>見積り依頼</h2>
             <p class="cta-text">東京都型マンホール鍵をはじめ、専門工具についてお気軽にご相談ください</p>
             <a href="/?from=tools#contact" class="cta-button" data-ga-event="click_consultation_cta">
                 お問い合わせ

@@ -76,6 +76,13 @@ const paras = (cls, arr) => arr.flatMap((p) => para(cls, p));
  */
 const jpPhrases = (s) => String(s).split(/(?<=[、。])/).filter(Boolean);
 
+/**
+ * 見出しの中で折り返して良い場所を <wbr> で示す。表示側は word-break:keep-all と組で使う。
+ * phrases（JSON の headingPhrases）が無い時と、つないでも text に戻らない時は、text をそのまま出す。
+ */
+const breakable = (text, phrases) =>
+  Array.isArray(phrases) && phrases.join('') === text ? phrases.map(esc).join('<wbr>') : esc(text);
+
 /** 行配列を1行の <br> 連結にする（見出し等の短い用途） */
 const brJoin = (arr) => (Array.isArray(arr) ? arr : [arr]).map(esc).join('<br>');
 
@@ -362,6 +369,14 @@ export const validate = (c) => {
   // --- 活用テーマは「実績ではない」注記が必須（要件: 実績と誤認させない） ---
   if (isBlank(c.usecases.note)) errors.push('usecases.json の note（活用イメージである旨の注記）が空です');
 
+  // --- 折り返し位置の指定が、見出しの文と食い違っていないか（文だけ直すと折り返しが効かなくなる） ---
+  for (const key of ['challenges', 'roadmap', 'usecases']) {
+    const { heading, headingPhrases: ph } = c[key];
+    if (ph !== undefined && (!Array.isArray(ph) || ph.some((v) => typeof v !== 'string' || v === '') || ph.join('') !== heading)) {
+      errors.push(`${key}.json の headingPhrases をつないだ文が heading と違います`);
+    }
+  }
+
   // --- FAQ の共通設問がトップと /fde/ でずれていないか ---
   const topById = new Map(c.faqTop.items.map((it) => [it.id, it]));
   for (const it of c.faqFde.items) {
@@ -440,10 +455,10 @@ const sectionHead = (cls, section, headingJa, titleId) => [
 ];
 
 // トップは日本語を見出しにする。共有データを使う下層ページの英語見出しは維持する。
-const pageSectionHead = (cls, section, headingJa, titleId, ctx) => relOf(ctx) === 'index.html' ? [
+const pageSectionHead = (cls, section, headingJa, titleId, ctx, phrases) => relOf(ctx) === 'index.html' ? [
   `<div class="${cls}">`,
   '  <div>',
-  `    <h2 id="${esc(titleId)}">${esc(headingJa)}</h2>`,
+  `    <h2 id="${esc(titleId)}">${breakable(headingJa, phrases)}</h2>`,
   '  </div>',
   '</div>',
 ] : sectionHead(cls, section, headingJa, titleId);
@@ -746,7 +761,7 @@ const renderJsonLdArticle = (c, ctx) => {
 const renderChallenges = (c, ctx) => {
   const d = c.challenges;
   return [
-    ...pageSectionHead('chal-head', d.section, d.heading, 'chal-title', ctx),
+    ...pageSectionHead('chal-head', d.section, d.heading, 'chal-title', ctx, d.headingPhrases),
     '<ul class="chal-grid">',
     ...d.items.map((t, i) => [
       '  <li class="chal-card">',
@@ -763,7 +778,7 @@ const renderChallenges = (c, ctx) => {
 const renderRoadmap = (c, ctx) => {
   const d = c.roadmap;
   return [
-    ...pageSectionHead('rm-head-sec', d.section, d.heading, 'roadmap-title', ctx),
+    ...pageSectionHead('rm-head-sec', d.section, d.heading, 'roadmap-title', ctx, d.headingPhrases),
     ...para('rm-intro', d.intro),
     '<ol class="rm-list">',
     ...d.phases.flatMap((p) => [
@@ -797,7 +812,7 @@ const renderRoadmap = (c, ctx) => {
 const renderUsecases = (c, ctx) => {
   const d = c.usecases;
   return [
-    ...pageSectionHead('uc-head', d.section, d.heading, 'uc-title', ctx),
+    ...pageSectionHead('uc-head', d.section, d.heading, 'uc-title', ctx, d.headingPhrases),
     `<p class="uc-note">${esc(d.note)}</p>`,
     '<ul class="uc-list">',
     ...d.items.map((t) => `  <li class="uc-item">${esc(t)}</li>`),

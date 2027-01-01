@@ -892,6 +892,34 @@ test('ヒーロー内に唯一の日本語H1・本文・相談導線があり、
   assert(!INDEX.includes('id="statement"'), '移動済みのstatementが残っています');
 });
 
+test('見出しの折り返し位置は <wbr> で出て、文と食い違うと validate がエラーにする', () => {
+  for (const [key, id] of [['challenges', 'chal-title'], ['roadmap', 'roadmap-title'], ['usecases', 'uc-title']]) {
+    const d = C[key];
+    assertEq(d.headingPhrases.join(''), d.heading, `${key}: headingPhrases をつないだ文が見出しと違います`);
+    assert(INDEX.includes(`<h2 id="${id}">${d.headingPhrases.map(escText).join('<wbr>')}</h2>`), `${key}: 折り返し位置が index.html に出ていません`);
+    const bad = structuredClone(C);
+    bad[key].heading = '直した見出し。';
+    assert(validate(bad).errors.some((e) => e.includes(`${key}.json の headingPhrases`)), `${key}: 食い違いを検出できません`);
+    const holed = structuredClone(C);
+    holed[key].headingPhrases = [null, ...C[key].headingPhrases];
+    assert(validate(holed).errors.some((e) => e.includes(`${key}.json の headingPhrases`)), `${key}: 空の語を検出できません`);
+    const html = injectFile(`<!-- BEGIN:${key} --><!-- END:${key} -->`, bad, 'index.html').next;
+    assert(html.includes('直した見出し。</h2>'), `${key}: 食い違った時に古い見出しが出ています`);
+  }
+  assert(!read('fde/index.html').includes('<wbr>'), '/fde/ に折り返しの印が漏れています');
+});
+
+test('.keep-words は <wbr> と組で使い、拡大しても枠を広げない', () => {
+  const css = read('services/style.css').match(/\.keep-words\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert(/word-break:\s*keep-all/.test(css) && /overflow-wrap:\s*anywhere/.test(css), '.keep-words の指定が足りません');
+  for (const p of ['tools', 'ai', 'web', 'dog/pet-floor']) {
+    const html = read(`services/${p}/index.html`);
+    const used = [...html.matchAll(/<(h[1-3]|a)\b[^>]*class="[^"]*\bkeep-words\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)];
+    assert(used.length > 0, `services/${p}: .keep-words がありません`);
+    for (const [, , inner] of used) assert(inner.includes('<wbr>'), `services/${p}: 折り返し位置の無い .keep-words があります: ${inner.trim()}`);
+  }
+});
+
 test('トップの生成見出しは日本語のみで、下層の共通コンテンツは変わらない', () => {
   for (const [key, data, id] of [
     ['challenges', C.challenges, 'chal-title'], ['roadmap', C.roadmap, 'roadmap-title'],
@@ -899,7 +927,8 @@ test('トップの生成見出しは日本語のみで、下層の共通コン�
   ]) {
     const result = injectFile(`<!-- BEGIN:${key} --><!-- END:${key} -->`, C, 'index.html');
     assertEq(result.errors.length, 0, `${key}: トップ生成エラー`);
-    assert(result.next.includes(`<h2 id="${id}">${escText(data.heading)}</h2>`), `${key}: 日本語H2がありません`);
+    // <wbr> は折り返して良い場所の印。文字ではないので外して比べる
+    assert(result.next.replaceAll('<wbr>', '').includes(`<h2 id="${id}">${escText(data.heading)}</h2>`), `${key}: 日本語H2がありません`);
     assert(!result.next.includes('class="eyebrow"'), `${key}: 英語ラベルが残っています`);
     assert(!result.next.includes('class="lead"'), `${key}: 同じ日本語見出しがリードとして重複しています`);
   }
@@ -1150,6 +1179,12 @@ test('CSS だけの動きは no-preference の中にあり、画面用に限る'
       assert(m.index > at && m.index < end, `${rel} の mo- アニメーションが囲みの外にあります`);
     }
   }
+});
+
+test('犬図鑑の虫めがねの指定が「絞り込み」ボタンの絵に当たらない', () => {
+  const css = read('services/dog/breeds/style.css');
+  assert(!/\.search-bar\s+svg\b/.test(css), '.search-bar svg だとボタンの絵も左端へ飛び、文字と重なります（> svg にする）');
+  assert(/\.search-bar\s*>\s*svg\b/.test(css), '虫めがねの位置の指定がありません');
 });
 
 test('流れる写真は中身の幅で並び、1周で継ぎ目なく戻る', () => {

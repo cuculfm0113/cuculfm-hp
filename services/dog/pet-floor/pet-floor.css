@@ -617,6 +617,9 @@ body.pet-floor-page{
   color:var(--color-text);
   margin-bottom:20px;
 }
+@media (max-width:480px){
+  .pet-floor-midcta .cta-button{padding-inline:20px;letter-spacing:.08em}
+}
 
 /* ---- 最終CTAのファントム透かし ---- */
 .cta-section{position:relative;overflow:hidden}

@@ -214,7 +214,8 @@ img { max-width: 100%; height: auto; display: block; }
     margin-bottom: 20px;
 }
 
-.search-bar svg {
+/* 虫めがねだけ。> が無いと「絞り込み」ボタンの中の絵も左端へ飛び、文字と重なる */
+.search-bar > svg {
     position: absolute;
     left: 16px;
     top: 50%;
@@ -696,9 +697,12 @@ img { max-width: 100%; height: auto; display: block; }
         position: relative;
     }
 
+    /* 「絞り込み」ボタン（幅100px + 右12px）に、打った文字が隠れない幅 */
     .search-input {
-        padding-right: 110px;
+        padding-right: 124px;
     }
+    /* 案内文が「）」まで入る大きさ。打った文字の大きさは変えない */
+    .search-input::placeholder { font-size: 0.85rem; }
 
     /* Filter panel - collapsed by default on mobile */
     .filter-panel {
